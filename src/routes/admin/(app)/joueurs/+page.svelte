@@ -70,8 +70,9 @@
 		window.scrollTo({ top: 0 });
 		goto(`?joueur=${p.id}`, { noScroll: true, keepFocus: true });
 	}
+	let fromTalents = $derived(page.url.searchParams.get('from') === 'talents');
 	function close() {
-		goto('?', { noScroll: true });
+		goto(fromTalents ? '/admin/talents' : '?', { noScroll: true });
 	}
 
 	const isFemale = (g: string) =>
@@ -405,7 +406,7 @@
 <!-- Fiche joueur : occupe tout le tableau de bord -->
 	{@const p = selected}
 	<div class="space-y-4">
-		<button onclick={close} class="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-dark shadow-sm hover:opacity-90">← Retour aux joueurs</button>
+		<button onclick={close} class="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-dark shadow-sm hover:opacity-90">{fromTalents ? '← Retour aux talents' : '← Retour aux joueurs'}</button>
 		<section class="bsa-fiche overflow-hidden rounded-3xl">
 			<div class="border-b border-dark-accent/10 p-3 sm:p-4">
 				<div class="flex flex-col gap-4 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#1b44a0] via-[#112e68] to-[#0a1b42] p-4 sm:flex-row sm:items-stretch sm:p-5">
