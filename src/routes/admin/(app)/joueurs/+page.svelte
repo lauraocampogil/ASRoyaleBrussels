@@ -67,6 +67,7 @@
 
 	function open(p: any, t: typeof tab = 'resume') {
 		tab = t;
+		window.scrollTo({ top: 0 });
 		goto(`?joueur=${p.id}`, { noScroll: true, keepFocus: true });
 	}
 	function close() {
@@ -159,6 +160,7 @@
 	let payType = $state('mensuel');
 </script>
 
+{#if !selected}
 <div class="space-y-3">
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div></div>
@@ -355,44 +357,38 @@
 		</div>
 	{/if}
 </div>
-
-<!-- Fiche joueur -->
-{#if selected}
+{:else}
+<!-- Fiche joueur : occupe tout le tableau de bord -->
 	{@const p = selected}
-	<div class="fixed inset-0 z-40 flex justify-end bg-black/40" role="presentation" onclick={close}>
-		<aside
-			class="flex h-full w-full max-w-5xl flex-col bg-[#071331] shadow-2xl ring-1 ring-white/10"
-			role="dialog"
-			tabindex="-1"
-			onclick={(e) => e.stopPropagation()}
-			onkeydown={(e) => e.key === 'Escape' && close()}
-		>
-			<div class="border-b border-white/10 p-4 sm:p-5">
-				<div class="flex flex-col gap-4 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#12295a] via-[#0c1b3d] to-[#0a1630] p-4 sm:flex-row sm:items-stretch sm:p-5">
+	<div class="space-y-4">
+		<button onclick={close} class="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-dark shadow-sm hover:opacity-90">← Retour aux joueurs</button>
+		<section class="bsa-fiche overflow-hidden rounded-3xl">
+			<div class="border-b border-dark-accent/10 p-3 sm:p-4">
+				<div class="flex flex-col gap-4 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#1b44a0] via-[#112e68] to-[#0a1b42] p-4 sm:flex-row sm:items-stretch sm:p-5">
 					<div class="relative h-40 w-32 shrink-0 self-center overflow-hidden rounded-2xl bg-gradient-to-br from-secondary/80 to-[#1b3a8a] sm:h-44 sm:w-36 sm:self-auto">
 						{#if photoOf(p)}
 							<img src={photoOf(p)} alt={p.first_name} class="h-full w-full object-cover" />
 						{:else}
-							<span class="font-clash absolute inset-0 flex items-center justify-center text-5xl text-white/90">{initials(p)}</span>
+							<span class="font-clash absolute inset-0 flex items-center justify-center text-5xl text-[#ffffffe6]">{initials(p)}</span>
 						{/if}
 					</div>
 					<div class="min-w-0 flex-1">
 						<div class="flex items-start justify-between gap-3">
 							<div class="min-w-0">
-								<h2 class="font-clash truncate text-2xl font-semibold text-white sm:text-3xl">{p.first_name} {p.last_name}</h2>
+								<h2 class="font-clash truncate text-2xl font-semibold text-[#ffffff] sm:text-3xl">{p.first_name} {p.last_name}</h2>
 								<p class="mt-0.5 text-base font-semibold text-secondary">{p.preferred_position || 'Poste à définir'}</p>
 							</div>
-							<button onclick={close} class="shrink-0 rounded-full bg-white/10 p-2 text-white/70 hover:bg-white/20 hover:text-white" aria-label="Fermer">✕</button>
+							<button onclick={close} class="shrink-0 rounded-full bg-white/10 p-2 text-[#ffffffb3] hover:bg-white/20 hover:text-[#ffffff]" aria-label="Fermer">✕</button>
 						</div>
-						<div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/80">
+						<div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#ffffffcc]">
 							{#if p.nationality}<span>🌍 {p.nationality}</span>{/if}
 							{#if age(p.birth_date)}<span>🎂 {fmtDate(p.birth_date)} ({age(p.birth_date)} ans)</span>{/if}
 							{#if ev.height}<span>📏 {ev.height} cm</span>{/if}
 							{#if ev.weight}<span>⚖️ {ev.weight} kg</span>{/if}
 						</div>
-						<div class="mt-2 space-y-1 text-sm text-white/80">
-							{#if ev.foot}<p>Pied dominant : <b class="text-white">{ev.foot}</b></p>{/if}
-							<p>Club actuel : <b class="text-white">{p.current_club || '—'}</b>{#if p.division} <span class="text-white/60">({p.division})</span>{/if}</p>
+						<div class="mt-2 space-y-1 text-sm text-[#ffffffcc]">
+							{#if ev.foot}<p>Pied dominant : <b class="text-[#ffffff]">{ev.foot}</b></p>{/if}
+							<p>Club actuel : <b class="text-[#ffffff]">{p.current_club || '—'}</b>{#if p.division} <span class="text-[#ffffff99]">({p.division})</span>{/if}</p>
 						</div>
 						<div class="mt-3 flex flex-wrap items-center gap-2">
 							<span class="rounded-lg bg-[#1d4ed8]/40 px-3 py-1 text-xs font-semibold text-blue-100 ring-1 ring-blue-300/30">Numéro BSA : {bsaNumber(p)}</span>
@@ -457,14 +453,14 @@
 					{#each [['resume', 'Profil'], ['dossier', 'Dossier'], ['paiements', 'Paiements'], ['presences', 'Présences']] as [k, l]}
 						<button
 							onclick={() => (tab = k as any)}
-							class="whitespace-nowrap rounded-full px-4 py-1.5 font-medium {tab === k ? 'bg-secondary text-[#0a1630]' : 'text-white/60 hover:bg-white/10'}"
+							class="whitespace-nowrap rounded-full px-4 py-1.5 font-medium {tab === k ? 'bg-secondary text-[#0a1630]' : 'text-dark-accent hover:bg-dark-accent/10'}"
 							>{l}</button
 						>
 					{/each}
 				</nav>
 			</div>
 
-			<div class="flex-1 overflow-y-auto p-5">
+			<div class="p-3 sm:p-4">
 				{#if tab === 'resume'}
 					<form
 						method="POST"
@@ -484,7 +480,7 @@
 						<input type="hidden" name="id" value={p.id} />
 						<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 							<!-- Informations générales -->
-							<section class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+							<section class="bsa-fc rounded-2xl border p-4">
 								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">ⓘ</span> Informations générales</h3>
 								<dl class="space-y-2 text-sm">
 									{#each [['Email', p.email], ['Téléphone', p.phone], ['Instagram', p.instagram], ['Genre', p.gender], ['Naissance', fmtDate(p.birth_date)], ['Lieu', p.birth_place], ['Adresse', [p.address, p.postal_code].filter(Boolean).join(', ')], ['Origine', p.type === 'talent_days' ? 'Talent Day' : 'Faire un essai']] as [l, v]}
@@ -501,13 +497,13 @@
 									</label>
 								</div>
 								<div class="mt-4 flex flex-wrap gap-2">
-									{#if p.id_card_front}<a target="_blank" href={`/admin/id-card/${p.id_card_front}`} class="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10">Carte d'identité (recto)</a>{/if}
-									{#if p.id_card_back}<a target="_blank" href={`/admin/id-card/${p.id_card_back}`} class="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10">Carte d'identité (verso)</a>{/if}
+									{#if p.id_card_front}<a target="_blank" href={`/admin/id-card/${p.id_card_front}`} class="rounded-lg border border-dark-accent/20 px-3 py-1.5 text-xs text-dark hover:bg-dark-accent/10">Carte d'identité (recto)</a>{/if}
+									{#if p.id_card_back}<a target="_blank" href={`/admin/id-card/${p.id_card_back}`} class="rounded-lg border border-dark-accent/20 px-3 py-1.5 text-xs text-dark hover:bg-dark-accent/10">Carte d'identité (verso)</a>{/if}
 								</div>
 							</section>
 
 							<!-- Profil technique -->
-							<section class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+							<section class="bsa-fc rounded-2xl border p-4">
 								<h3 class="mb-1 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">⚽</span> Profil technique</h3>
 								<p class="mb-3 text-[11px] text-dark-accent">Saisie manuelle · sera alimenté par la technologie</p>
 								<div class="space-y-3">
@@ -525,7 +521,7 @@
 							</section>
 
 							<!-- Évaluation globale -->
-							<section class="rounded-2xl border border-white/10 bg-white/[0.04] p-4 md:col-span-2 xl:col-span-1">
+							<section class="bsa-fc rounded-2xl border p-4 md:col-span-2 xl:col-span-1">
 								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">♛</span> Évaluation globale BSA</h3>
 								<div class="flex items-center gap-4">
 									<div class="relative h-28 w-28 shrink-0">
@@ -556,7 +552,7 @@
 							</section>
 
 							<!-- Objectifs de développement -->
-							<section class="rounded-2xl border border-white/10 bg-white/[0.04] p-4 md:col-span-2">
+							<section class="bsa-fc rounded-2xl border p-4 md:col-span-2">
 								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">◎</span> Objectifs de développement</h3>
 								<ul class="mb-3 grid gap-1.5 text-sm text-white/90 sm:grid-cols-2">
 									{#each objectiveList as o}<li class="flex items-start gap-2"><span class="mt-0.5 text-green-400">✔</span>{o}</li>
@@ -573,7 +569,7 @@
 							</section>
 						</div>
 
-						<div class="sticky bottom-0 -mx-1 mt-4 flex items-center justify-end gap-3 rounded-2xl border border-white/10 bg-[#0c1b3d]/95 p-3 backdrop-blur">
+						<div class="sticky bottom-0 -mx-1 mt-4 flex items-center justify-end gap-3 rounded-2xl border border-dark-accent/10 bg-white p-3 shadow-lg">
 							{#if evSaved}<span class="text-sm text-green-400">✓ Enregistré</span>{/if}
 							<button disabled={evSaving} class="rounded-xl bg-secondary px-5 py-2 text-sm font-semibold text-[#0a1630] disabled:opacity-60">{evSaving ? 'Enregistrement…' : 'Enregistrer la fiche'}</button>
 						</div>
@@ -690,6 +686,6 @@
 					</form>
 				{/if}
 			</div>
-		</aside>
+		</section>
 	</div>
 {/if}
