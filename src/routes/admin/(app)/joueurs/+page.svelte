@@ -152,6 +152,7 @@
 			ev = initEv(selected);
 		}
 	});
+	const ringColor = (n: number) => (n >= 80 ? '#22c55e' : n >= 60 ? '#f4b400' : n > 0 ? '#f87171' : 'rgba(255,255,255,0.3)');
 	const bsaNumber = (p: any) => `BSA-${String(p.id).padStart(5, '0')}`;
 	const photoOf = (p: any) => (p.dossier?.photo_club ? `/admin/id-card/${p.dossier.photo_club}` : null);
 	const objectiveList = $derived(ev.objectives.split('\n').map((l: string) => l.trim()).filter(Boolean));
@@ -409,38 +410,57 @@
 		<button onclick={close} class="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-dark shadow-sm hover:opacity-90">{fromTalents ? '← Retour aux talents' : '← Retour aux joueurs'}</button>
 		<section class="bsa-fiche overflow-hidden rounded-3xl">
 			<div class="border-b border-dark-accent/10 p-3 sm:p-4">
-				<div class="flex flex-col gap-4 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#1b44a0] via-[#112e68] to-[#0a1b42] p-4 sm:flex-row sm:items-stretch sm:p-5">
-					<div class="relative h-40 w-32 shrink-0 self-center overflow-hidden rounded-2xl bg-gradient-to-br from-secondary/80 to-[#1b3a8a] sm:h-44 sm:w-36 sm:self-auto">
-						{#if photoOf(p)}
-							<img src={photoOf(p)} alt={p.first_name} class="h-full w-full object-cover" />
-						{:else}
-							<span class="font-clash absolute inset-0 flex items-center justify-center text-5xl text-[#ffffffe6]">{initials(p)}</span>
-						{/if}
-					</div>
-					<div class="min-w-0 flex-1">
-						<div class="flex items-start justify-between gap-3">
-							<div class="min-w-0">
-								<h2 class="font-clash truncate text-2xl font-semibold text-[#ffffff] sm:text-3xl">{p.first_name} {p.last_name}</h2>
-								<p class="mt-0.5 text-base font-semibold text-secondary">{p.preferred_position || 'Poste à définir'}</p>
+				<div class="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#1b44a0] via-[#112e68] to-[#0a1b42] p-4 sm:p-6">
+					<div class="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-secondary/25 blur-3xl"></div>
+					<div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 18px 18px"></div>
+					<button onclick={close} class="absolute right-3 top-3 z-10 rounded-full bg-white/10 p-2 text-[#ffffffb3] hover:bg-white/20 hover:text-[#ffffff]" aria-label="Fermer">✕</button>
+
+					<div class="relative flex flex-col gap-5 md:flex-row md:items-center">
+						<div class="relative h-44 w-36 shrink-0 self-center overflow-hidden rounded-2xl bg-gradient-to-br from-secondary/80 to-[#1b3a8a] shadow-2xl ring-4 ring-secondary/70 md:h-52 md:w-40">
+							{#if photoOf(p)}
+								<img src={photoOf(p)} alt={p.first_name} class="h-full w-full object-cover" />
+							{:else}
+								<span class="font-clash absolute inset-0 flex items-center justify-center text-6xl text-[#ffffffe6]">{initials(p)}</span>
+							{/if}
+						</div>
+
+						<div class="min-w-0 flex-1 text-center md:text-left">
+							<h2 class="font-clash text-3xl font-semibold leading-tight text-[#ffffff] sm:text-4xl">{p.first_name} {p.last_name}</h2>
+							<div class="mt-2 flex flex-wrap items-center justify-center gap-2 md:justify-start">
+								<span class="rounded-full bg-secondary px-3 py-1 text-sm font-bold text-[#0a1630]">{p.preferred_position || 'Poste à définir'}</span>
+								<span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium {stageOf(p).badge}"><span class="h-2 w-2 rounded-full {stageOf(p).dot}"></span>{stageOf(p).short}</span>
+								<span class="rounded-full bg-[#1d4ed8]/40 px-3 py-1 text-xs font-semibold text-blue-100 ring-1 ring-blue-300/30">{bsaNumber(p)}</span>
 							</div>
-							<button onclick={close} class="shrink-0 rounded-full bg-white/10 p-2 text-[#ffffffb3] hover:bg-white/20 hover:text-[#ffffff]" aria-label="Fermer">✕</button>
+							<div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm text-[#ffffffe6] md:justify-start">
+								{#if p.nationality}<span class="rounded-lg bg-white/10 px-2.5 py-1">🌍 {p.nationality}</span>{/if}
+								{#if age(p.birth_date)}<span class="rounded-lg bg-white/10 px-2.5 py-1">🎂 {age(p.birth_date)} ans</span>{/if}
+								{#if ev.height}<span class="rounded-lg bg-white/10 px-2.5 py-1">📏 {ev.height} cm</span>{/if}
+								{#if ev.weight}<span class="rounded-lg bg-white/10 px-2.5 py-1">⚖️ {ev.weight} kg</span>{/if}
+								{#if ev.foot}<span class="rounded-lg bg-white/10 px-2.5 py-1">🦶 {ev.foot}</span>{/if}
+							</div>
+							<p class="mt-3 text-sm text-[#ffffffcc]">Club actuel : <b class="text-[#ffffff]">{p.current_club || '—'}</b>{#if p.division} <span class="text-[#ffffff99]">({p.division})</span>{/if}</p>
 						</div>
-						<div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#ffffffcc]">
-							{#if p.nationality}<span>🌍 {p.nationality}</span>{/if}
-							{#if age(p.birth_date)}<span>🎂 {fmtDate(p.birth_date)} ({age(p.birth_date)} ans)</span>{/if}
-							{#if ev.height}<span>📏 {ev.height} cm</span>{/if}
-							{#if ev.weight}<span>⚖️ {ev.weight} kg</span>{/if}
+
+						<div class="flex shrink-0 flex-col items-center self-center">
+							<div class="relative h-28 w-28">
+								<svg viewBox="0 0 100 100" class="h-full w-full -rotate-90">
+									<circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="9" />
+									<circle cx="50" cy="50" r="44" fill="none" stroke={ringColor(Number(ev.global) || 0)} stroke-width="9" stroke-linecap="round" stroke-dasharray={CIRC} stroke-dashoffset={CIRC * (1 - Math.min(100, Math.max(0, Number(ev.global) || 0)) / 100)} style="transition: stroke-dashoffset .4s" />
+								</svg>
+								<div class="absolute inset-0 flex flex-col items-center justify-center">
+									<span class="font-clash text-4xl font-semibold text-[#ffffff]">{ev.global || '—'}</span>
+									<span class="text-[11px] text-[#ffffff99]">/100</span>
+								</div>
+							</div>
+							<span class="mt-1 text-[11px] uppercase tracking-widest text-[#ffffff99]">Évaluation BSA</span>
+							{#if ev.potential}<span class="mt-1 rounded-full bg-green-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-green-300">Potentiel {ev.potential}</span>{/if}
 						</div>
-						<div class="mt-2 space-y-1 text-sm text-[#ffffffcc]">
-							{#if ev.foot}<p>Pied dominant : <b class="text-[#ffffff]">{ev.foot}</b></p>{/if}
-							<p>Club actuel : <b class="text-[#ffffff]">{p.current_club || '—'}</b>{#if p.division} <span class="text-[#ffffff99]">({p.division})</span>{/if}</p>
-						</div>
-						<div class="mt-3 flex flex-wrap items-center gap-2">
-							<span class="rounded-lg bg-[#1d4ed8]/40 px-3 py-1 text-xs font-semibold text-blue-100 ring-1 ring-blue-300/30">Numéro BSA : {bsaNumber(p)}</span>
-							<span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium {stageOf(p).badge}">
-								<span class="h-2 w-2 rounded-full {stageOf(p).dot}"></span>{stageOf(p).short}
-							</span>
-						</div>
+					</div>
+
+					<div class="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
+						{#each [['Matchs', ev.games || 0], ['Buts', ev.goals || 0], ['Passes déc.', ev.assists || 0], ['Présence', presStats.rate === null ? '—' : `${presStats.rate}%`], ['Paiements', `${payStats.paid}/12`]] as [l, v]}
+							<div class="rounded-xl bg-white/10 px-3 py-2 text-center backdrop-blur"><p class="font-clash text-xl text-[#ffffff]">{v}</p><p class="text-[11px] text-[#ffffffa0]">{l}</p></div>
+						{/each}
 					</div>
 				</div>
 
@@ -523,11 +543,57 @@
 						oninput={() => (evSaved = false)}
 					>
 						<input type="hidden" name="id" value={p.id} />
-						<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-							<!-- Informations générales -->
-							<section class="bsa-fc rounded-2xl border p-4">
-								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">ⓘ</span> Informations générales</h3>
-								<dl class="space-y-2 text-sm">
+						<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-12">
+							<!-- Profil technique -->
+							<section class="bsa-fc rounded-2xl border p-4 xl:col-span-4">
+								<h3 class="mb-0.5 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">⚽</span> Profil technique</h3>
+								<p class="mb-2 text-[11px] text-dark-accent">Saisie manuelle · sera alimenté par la technologie</p>
+								<svg viewBox="0 0 120 120" class="mx-auto mb-2 h-36 w-36">
+									{#each [25, 50, 75, 100] as g}<polygon points={radarRing(g)} fill="none" stroke="currentColor" class="text-dark-accent/30" stroke-width="0.5" />{/each}
+									{#each TECH as _, i}<line x1="60" y1="60" x2={radarPoint(i, 100)[0]} y2={radarPoint(i, 100)[1]} stroke="currentColor" class="text-dark-accent/30" stroke-width="0.5" />{/each}
+									<polygon points={radarPoly} fill="rgba(34,197,94,0.3)" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" style="transition: all .3s" />
+									{#each TECH as [, label], i}<text x={radarPoint(i, 100, 54)[0]} y={radarPoint(i, 100, 54)[1] + 2} text-anchor="middle" font-size="5.5" fill="currentColor" class="text-dark-accent">{label}</text>{/each}
+								</svg>
+								<div class="space-y-2">
+									{#each TECH as [k, label, color]}
+										<div class="flex items-center gap-2 text-sm">
+											<span class="w-24 shrink-0 text-white/90">{label}</span>
+											<div class="relative h-2.5 flex-1 rounded-full bg-white/10">
+												<div class="h-full rounded-full {color}" style={`width:${ev.technique[k]}%`}></div>
+												<input type="range" min="0" max="100" bind:value={ev.technique[k]} class="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={label} />
+											</div>
+											<input type="number" name={`t_${k}`} min="0" max="100" bind:value={ev.technique[k]} class="w-12 rounded-md border px-1 py-0.5 text-right text-sm font-semibold" />
+										</div>
+									{/each}
+								</div>
+							</section>
+
+							<!-- Évaluation + objectifs -->
+							<section class="bsa-fc rounded-2xl border p-4 xl:col-span-4">
+								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">♛</span> Évaluation globale BSA</h3>
+								<div class="grid grid-cols-3 gap-2 text-xs">
+									<label class="text-dark-accent">Note /100<input type="number" name="global" min="0" max="100" bind:value={ev.global} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm font-semibold" /></label>
+									<label class="text-dark-accent">Progression %<input type="number" name="progress" min="0" max="100" bind:value={ev.progress} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm font-semibold" /></label>
+									<label class="text-dark-accent">Potentiel
+										<select name="potential" bind:value={ev.potential} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm"><option value="">—</option>{#each POTENTIALS as o}<option>{o}</option>{/each}</select>
+									</label>
+								</div>
+								<div class="mt-3 h-2.5 overflow-hidden rounded-full bg-white/10"><div class="h-full rounded-full bg-gradient-to-r from-green-500 to-secondary" style={`width:${Math.min(100, Math.max(0, Number(ev.progress) || 0))}%`}></div></div>
+								<label class="mt-3 block text-xs text-dark-accent">Niveau actuel
+									<input name="level" bind:value={ev.level} placeholder="Ex. Deuxième Provinciale" class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm" />
+								</label>
+								<h4 class="mb-2 mt-4 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">◎</span> Objectifs de développement</h4>
+								<ul class="mb-2 space-y-1 text-sm text-white/90">
+									{#each objectiveList as o}<li class="flex items-start gap-2"><span class="mt-0.5 text-green-400">✔</span>{o}</li>
+									{:else}<li class="text-xs text-dark-accent">Aucun objectif pour l'instant.</li>{/each}
+								</ul>
+								<textarea name="objectives" rows="3" bind:value={ev.objectives} placeholder="Un objectif par ligne" class="w-full rounded-lg border px-3 py-2 text-sm"></textarea>
+							</section>
+
+							<!-- Infos + physique + saison -->
+							<section class="bsa-fc rounded-2xl border p-4 md:col-span-2 xl:col-span-4">
+								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">ⓘ</span> Informations</h3>
+								<dl class="space-y-1.5 text-sm">
 									{#each [['Email', p.email], ['Téléphone', p.phone], ['Instagram', p.instagram], ['Genre', p.gender], ['Naissance', fmtDate(p.birth_date)], ['Lieu', p.birth_place], ['Adresse', [p.address, p.postal_code].filter(Boolean).join(', ')], ['Origine', p.type === 'talent_days' ? 'Talent Day' : 'Faire un essai']] as [l, v]}
 										<div class="flex justify-between gap-3"><dt class="shrink-0 text-dark-accent">{l}</dt><dd class="min-w-0 truncate text-right font-medium text-dark">{show(v)}</dd></div>
 									{/each}
@@ -536,107 +602,20 @@
 									<label class="text-dark-accent">Taille (cm)<input type="number" name="height" min="100" max="230" bind:value={ev.height} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm" /></label>
 									<label class="text-dark-accent">Poids (kg)<input type="number" name="weight" min="20" max="150" bind:value={ev.weight} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm" /></label>
 									<label class="text-dark-accent">Pied
-										<select name="foot" bind:value={ev.foot} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm">
-											<option value="">—</option><option>Droit</option><option>Gauche</option><option>Les deux</option>
-										</select>
+										<select name="foot" bind:value={ev.foot} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm"><option value="">—</option><option>Droit</option><option>Gauche</option><option>Les deux</option></select>
 									</label>
+									<label class="text-dark-accent">Matchs<input type="number" name="games" min="0" bind:value={ev.games} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm" /></label>
+									<label class="text-dark-accent">Buts<input type="number" name="goals" min="0" bind:value={ev.goals} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm" /></label>
+									<label class="text-dark-accent">Passes<input type="number" name="assists" min="0" bind:value={ev.assists} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm" /></label>
 								</div>
-								<div class="mt-4 flex flex-wrap gap-2">
+								<div class="mt-3 flex flex-wrap gap-2">
 									{#if p.id_card_front}<a target="_blank" href={`/admin/id-card/${p.id_card_front}`} class="rounded-lg border border-dark-accent/20 px-3 py-1.5 text-xs text-dark hover:bg-dark-accent/10">Carte d'identité (recto)</a>{/if}
 									{#if p.id_card_back}<a target="_blank" href={`/admin/id-card/${p.id_card_back}`} class="rounded-lg border border-dark-accent/20 px-3 py-1.5 text-xs text-dark hover:bg-dark-accent/10">Carte d'identité (verso)</a>{/if}
 								</div>
 							</section>
 
-							<!-- Profil technique -->
-							<section class="bsa-fc rounded-2xl border p-4">
-								<h3 class="mb-1 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">⚽</span> Profil technique</h3>
-								<p class="mb-3 text-[11px] text-dark-accent">Saisie manuelle · sera alimenté par la technologie</p>
-								<svg viewBox="0 0 120 120" class="mx-auto mb-3 h-44 w-44">
-									{#each [25, 50, 75, 100] as g}<polygon points={radarRing(g)} fill="none" stroke="currentColor" class="text-dark-accent/30" stroke-width="0.5" />{/each}
-									{#each TECH as _, i}<line x1="60" y1="60" x2={radarPoint(i, 100)[0]} y2={radarPoint(i, 100)[1]} stroke="currentColor" class="text-dark-accent/30" stroke-width="0.5" />{/each}
-									<polygon points={radarPoly} fill="rgba(34,197,94,0.3)" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" style="transition: all .3s" />
-									{#each TECH as [, label], i}<text x={radarPoint(i, 100, 54)[0]} y={radarPoint(i, 100, 54)[1] + 2} text-anchor="middle" font-size="5.5" fill="currentColor" class="text-dark-accent">{label}</text>{/each}
-								</svg>
-								<div class="space-y-3">
-									{#each TECH as [k, label, color]}
-										<div>
-											<div class="mb-1 flex items-center justify-between text-sm">
-												<span class="text-white/90">{label}</span>
-												<input type="number" name={`t_${k}`} min="0" max="100" bind:value={ev.technique[k]} class="w-14 rounded-md border px-1.5 py-0.5 text-right text-sm font-semibold" />
-											</div>
-											<input type="range" min="0" max="100" bind:value={ev.technique[k]} class="h-1.5 w-full cursor-pointer accent-secondary" aria-label={label} />
-											<div class="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div class="h-full rounded-full {color}" style={`width:${ev.technique[k]}%`}></div></div>
-										</div>
-									{/each}
-								</div>
-							</section>
-
-							<!-- Évaluation globale -->
-							<section class="bsa-fc rounded-2xl border p-4 md:col-span-2 xl:col-span-1">
-								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">♛</span> Évaluation globale BSA</h3>
-								<div class="flex items-center gap-4">
-									<div class="relative h-28 w-28 shrink-0">
-										<svg viewBox="0 0 100 100" class="h-full w-full -rotate-90">
-											<circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="9" />
-											<circle cx="50" cy="50" r="44" fill="none" stroke="#22c55e" stroke-width="9" stroke-linecap="round" stroke-dasharray={CIRC} stroke-dashoffset={CIRC * (1 - Math.min(100, Math.max(0, Number(ev.global) || 0)) / 100)} style="transition: stroke-dashoffset .4s" />
-										</svg>
-										<div class="absolute inset-0 flex flex-col items-center justify-center">
-											<span class="font-clash text-3xl font-semibold text-white">{ev.global || 0}</span>
-											<span class="text-[11px] text-dark-accent">/100</span>
-										</div>
-									</div>
-									<div class="min-w-0 flex-1 space-y-1.5 text-sm text-white/90">
-										<label class="block text-xs text-dark-accent">Note globale
-											<input type="number" name="global" min="0" max="100" bind:value={ev.global} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm font-semibold" />
-										</label>
-										<label class="block text-xs text-dark-accent">Potentiel
-											<select name="potential" bind:value={ev.potential} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm">
-												<option value="">—</option>
-												{#each POTENTIALS as o}<option>{o}</option>{/each}
-											</select>
-										</label>
-									</div>
-								</div>
-								<label class="mt-3 block text-xs text-dark-accent">Niveau actuel
-									<input name="level" bind:value={ev.level} placeholder="Ex. Deuxième Provinciale" class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm" />
-								</label>
-							</section>
-
-							<!-- Objectifs de développement -->
-							<section class="bsa-fc rounded-2xl border p-4 md:col-span-2">
-								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">◎</span> Objectifs de développement</h3>
-								<ul class="mb-3 grid gap-1.5 text-sm text-white/90 sm:grid-cols-2">
-									{#each objectiveList as o}<li class="flex items-start gap-2"><span class="mt-0.5 text-green-400">✔</span>{o}</li>
-									{:else}<li class="text-dark-accent">Aucun objectif pour l'instant.</li>{/each}
-								</ul>
-								<textarea name="objectives" rows="3" bind:value={ev.objectives} placeholder="Un objectif par ligne (ex. Améliorer la prise de décision)" class="w-full rounded-lg border px-3 py-2 text-sm"></textarea>
-								<div class="mt-3">
-									<div class="mb-1 flex items-center justify-between text-xs text-dark-accent">
-										<span>Progression globale</span>
-										<span class="flex items-center gap-1"><input type="number" name="progress" min="0" max="100" bind:value={ev.progress} class="w-14 rounded-md border px-1.5 py-0.5 text-right text-sm font-semibold" />%</span>
-									</div>
-									<div class="h-2 overflow-hidden rounded-full bg-white/10"><div class="h-full rounded-full bg-gradient-to-r from-green-500 to-secondary" style={`width:${Math.min(100, Math.max(0, Number(ev.progress) || 0))}%`}></div></div>
-								</div>
-							</section>
-
-							<!-- Statistiques de saison -->
-							<section class="bsa-fc rounded-2xl border p-4">
-								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">📈</span> Statistiques de saison</h3>
-								<div class="space-y-3">
-									{#each [['games', 'Matchs', 'bg-blue-500'], ['goals', 'Buts', 'bg-green-500'], ['assists', 'Passes déc.', 'bg-secondary']] as [k, label, color]}
-										<div>
-											<div class="mb-1 flex items-center justify-between text-sm">
-												<span class="text-white/90">{label}</span>
-												<input type="number" name={k} min="0" max="999" bind:value={ev[k as 'games' | 'goals' | 'assists']} class="w-16 rounded-md border px-1.5 py-0.5 text-right text-sm font-semibold" />
-											</div>
-											<div class="h-2 overflow-hidden rounded-full bg-white/10"><div class="h-full rounded-full {color}" style={`width:${Math.min(100, ((Number(ev[k as 'games' | 'goals' | 'assists']) || 0) / maxStat) * 100)}%`}></div></div>
-										</div>
-									{/each}
-								</div>
-							</section>
-
 							<!-- Présences -->
-							<section class="bsa-fc rounded-2xl border p-4">
+							<section class="bsa-fc rounded-2xl border p-4 xl:col-span-6">
 								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">✔</span> Présences</h3>
 								<div class="flex items-center gap-4">
 									<div class="relative h-24 w-24 shrink-0">
@@ -663,7 +642,7 @@
 							</section>
 
 							<!-- Paiements -->
-							<section class="bsa-fc rounded-2xl border p-4 md:col-span-2 xl:col-span-3">
+							<section class="bsa-fc rounded-2xl border p-4 xl:col-span-6">
 								<h3 class="mb-3 flex items-center justify-between gap-2 text-sm font-semibold text-white"><span class="flex items-center gap-2"><span class="text-secondary">€</span> Paiements · 12 derniers mois</span><span class="text-xs font-normal text-dark-accent">{payStats.paid}/12 payés</span></h3>
 								<div class="grid grid-cols-6 gap-2 sm:grid-cols-12">
 									{#each payStats.months as m}
