@@ -38,9 +38,7 @@
 		const [y, m] = key.split('-');
 		return `${MONTH_LABELS[Number(m) - 1] ?? m} ${y}`;
 	};
-	let totalCollected = $derived(
-		memberPlayers.reduce((sum: number, p: any) => sum + payTotal(p), 0)
-	);
+	let totalCollected = $derived.by(() => memberPlayers.reduce((sum: number, p: any) => sum + payTotal(p), 0));
 	// --- Paiements (vue mensuelle) ---
 	let payFilter = $state<'all' | 'paid' | 'unpaid'>('all');
 	let paySearch = $state('');
@@ -65,16 +63,14 @@
 		const d = new Date(y, m - 1 + delta, 1);
 		payMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 	}
-	let payRows = $derived(
-		memberPlayers.map((p: any) => ({
+	let payRows = $derived.by(() => memberPlayers.map((p: any) => ({
 			p,
 			month: monthEntry(p, payMonth),
 			annual: annualEntry(p),
 			rappel: payList(p).find((e: any) => e.type === 'rappel' && e.mois === payMonth),
 			noteEntry: payList(p).find((e: any) => e.type === 'note' && e.mois === payMonth),
 			fee: feeOf(p)
-		}))
-	);
+		})));
 	let payExpected = $derived(payRows.reduce((s: number, r: any) => s + r.fee, 0));
 	let payCollected = $derived(payRows.reduce((s: number, r: any) => s + (r.month ? Number(r.month.montant) || r.fee : 0), 0));
 	let payPaidCount = $derived(payRows.filter((r: any) => r.month).length);
@@ -103,32 +99,26 @@
 	const histMonths = $derived(
 		Array.from({ length: 12 }, (_, i) => `${histYear}-${String(i + 1).padStart(2, '0')}`)
 	);
-	let yearRows = $derived(
-		memberPlayers.map((p: any) => {
+	let yearRows = $derived.by(() => memberPlayers.map((p: any) => {
 			const cells = histMonths.map((k: string) => monthEntry(p, k));
 			const annual = payList(p).find((e: any) => e.type === 'annuel' && String(e.date).startsWith(String(histYear)));
 			const total =
 				cells.reduce((sum: number, e: any) => sum + (e ? Number(e.montant) || 0 : 0), 0) +
 				(annual ? Number(annual.montant) || 0 : 0);
 			return { p, cells, annual, total };
-		})
-	);
+		}));
 	let yearTotal = $derived(yearRows.reduce((sum: number, r: any) => sum + r.total, 0));
 	let yearMonthTotals = $derived(
 		histMonths.map((_: string, i: number) => yearRows.filter((r: any) => r.cells[i]).length)
 	);
 	let yearPageCount = $derived(Math.max(1, Math.ceil(yearRows.length / 10)));
 	let yearPaged = $derived(yearRows.slice((histPayPage - 1) * 10, histPayPage * 10));
-	let sessionDates = $derived(
-		[...new Set(memberPlayers.flatMap((p: any) => Object.keys(p.presences ?? {})))].sort() as string[]
-	);
-	let presRows = $derived(
-		memberPlayers.map((p: any) => {
+	let sessionDates = $derived.by(() => [...new Set(memberPlayers.flatMap((p: any) => Object.keys(p.presences ?? {})))].sort() as string[]);
+	let presRows = $derived.by(() => memberPlayers.map((p: any) => {
 			const present = sessionDates.filter((d) => p.presences?.[d] === 'present').length;
 			const absent = sessionDates.filter((d) => p.presences?.[d] === 'absent').length;
 			return { p, present, absent, rate: present + absent ? Math.round((present / (present + absent)) * 100) : null };
-		})
-	);
+		}));
 	let presAvgRate = $derived(
 		(() => {
 			const r = presRows.filter((x: any) => x.rate !== null);
@@ -182,13 +172,11 @@
 					? 'bg-amber-100 text-amber-700'
 					: 'bg-red-100 text-red-600';
 
-	let psPlayers = $derived(
-		memberPlayers.filter(
+	let psPlayers = $derived.by(() => memberPlayers.filter(
 			(p: any) =>
 				(psGender === 'all' || normGender(p.gender) === psGender) &&
 				statsKey(`${p.first_name} ${p.last_name}`).includes(statsKey(psSearch.trim()))
-		)
-	);
+		));
 	let psPaged = $derived(psPlayers.slice((psPage - 1) * PS_SIZE, psPage * PS_SIZE));
 	let psPageCount = $derived(Math.max(1, Math.ceil(psPlayers.length / PS_SIZE)));
 	let psDay = $derived({
@@ -225,8 +213,7 @@
 	let psMonths = $derived(
 		Array.from({ length: 12 }, (_, i) => `${psRange.start.slice(0, 4)}-${String(i + 1).padStart(2, '0')}`)
 	);
-	let psHistRows = $derived(
-		memberPlayers
+	let psHistRows = $derived.by(() => memberPlayers
 			.filter((p: any) => psGender === 'all' || normGender(p.gender) === psGender)
 			.map((p: any) => {
 				const inRange = psSessions.map((d: string) => p.presences?.[d] ?? '');
@@ -243,8 +230,7 @@
 				const total = psPeriod === 'annee' ? mt : present + absent;
 				const good = psPeriod === 'annee' ? mp : present;
 				return { p, inRange, months, present: good, total, rate: total ? Math.round((good / total) * 100) : null };
-			})
-	);
+			}));
 	let psTotalPresent = $derived(psHistRows.reduce((a: number, r: any) => a + r.present, 0));
 	let psTotalAll = $derived(psHistRows.reduce((a: number, r: any) => a + r.total, 0));
 	let psTotalRate = $derived(psTotalAll ? Math.round((psTotalPresent / psTotalAll) * 100) : null);
@@ -296,12 +282,12 @@
 	let tdAll = $derived(data.players.filter((p: any) => p.type === 'talent_days'));
 	const hasDossierOf = (p: any) => !!p.dossier && Object.keys(p.dossier).length > 0;
 	let tdEditionPassed = $derived(data.talentDayEdition?.passed ?? false);
-	let tdUpcomingCount = $derived(tdArchived ? 0 : tdAll.length);
+	let tdUpcomingCount = $derived.by(() => tdArchived ? 0 : tdAll.length);
 	let essaiAll = $derived(data.players.filter((p: any) => p.type !== 'talent_days'));
 	// Même logique que la page Joueurs : « pas venus » = historique, et après le Talent Day
 	// les demandes à traiter ne viennent plus que de « Faire un essai ».
 	let essaiEmails = $derived(
-		new Set(
+		new Set<string>(
 			data.players
 				.filter((p: any) => p.type !== 'talent_days')
 				.map((p: any) => String(p.email ?? '').toLowerCase())
@@ -593,15 +579,13 @@
 	let tdTab = $state<'current' | 'history'>('current');
 	// Édition en cours : visible jusqu'à 7 jours après l'événement, puis vide (tout passe en historique).
 	// Une fois l'édition passée, les « pas venus » partent directement en historique.
-	let tdShown = $derived(
-		tdTab === 'history' || lsStatus === 'all'
+	let tdShown = $derived.by(() => tdTab === 'history' || lsStatus === 'all'
 			? talentDayPlayers
 			: tdArchived
 				? []
 				: tdEditionPassed
 					? talentDayPlayers.filter((p: any) => p.venue !== false)
-					: talentDayPlayers
-	);
+					: talentDayPlayers);
 
 	let baseFiltered = $derived(
 		viewMode === 'talent_days'
@@ -663,11 +647,11 @@
 					: 'border-l-amber-400';
 
 	let statsPage = $state(1);
-	let statsPaged = $derived(statsPlayers.slice((statsPage - 1) * 10, (statsPage + 0) * 10));
-	let statsPageCount = $derived(Math.max(1, Math.ceil(statsPlayers.length / 10)));
-	let statsGoals = $derived(statsPlayers.reduce((a: number, p: any) => a + (Number((p.siteProfile ?? p.stats)?.goals) || 0), 0));
-	let statsAssists = $derived(statsPlayers.reduce((a: number, p: any) => a + (Number((p.siteProfile ?? p.stats)?.assists) || 0), 0));
-	let statsMissing = $derived(statsPlayers.filter((p: any) => !p.siteProfile).length);
+	let statsPaged = $derived.by(() => statsPlayers.slice((statsPage - 1) * 10, (statsPage + 0) * 10));
+	let statsPageCount = $derived.by(() => Math.max(1, Math.ceil(statsPlayers.length / 10)));
+	let statsGoals = $derived.by(() => statsPlayers.reduce((a: number, p: any) => a + (Number((p.siteProfile ?? p.stats)?.goals) || 0), 0));
+	let statsAssists = $derived.by(() => statsPlayers.reduce((a: number, p: any) => a + (Number((p.siteProfile ?? p.stats)?.assists) || 0), 0));
+	let statsMissing = $derived.by(() => statsPlayers.filter((p: any) => !p.siteProfile).length);
 	$effect(() => {
 		genderFilter;
 		statsSearch;
@@ -1361,7 +1345,7 @@
 				<div class="flex items-center gap-5 rounded-2xl bg-white p-5 shadow-sm">
 					<div class="relative h-28 w-28 shrink-0">
 						<svg viewBox="0 0 100 100" class="h-full w-full -rotate-90">
-							<circle cx="50" cy="50" r="40" fill="none" stroke="#fee2e2" stroke-width="14" />
+							<circle cx="50" cy="50" r="40" fill="none" stroke="rgba(239,68,68,0.3)" stroke-width="14" />
 							<circle cx="50" cy="50" r="40" fill="none" stroke="#22c55e" stroke-width="14" stroke-linecap="round"
 								stroke-dasharray="{(psTotalRate ?? 0) * 2.513} 251.3" />
 						</svg>

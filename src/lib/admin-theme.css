@@ -1,0 +1,206 @@
+/* Thème sombre « bleu nuit + or » de l'espace staff (écran uniquement, l'impression reste claire). */
+@media screen {
+	.bsa-admin {
+		color-scheme: dark;
+		--bsa-bg: #060f26;
+		--bsa-card: #0c1b3d;
+		--bsa-card-2: #10234c;
+		--bsa-line: rgba(255, 255, 255, 0.08);
+		--bsa-text: #f1f5ff;
+		--bsa-muted: #8fa3c7;
+		--bsa-gold: #f4b400;
+		background:
+			radial-gradient(1200px 500px at 85% -10%, rgba(37, 78, 170, 0.35), transparent 60%),
+			radial-gradient(900px 500px at -10% 110%, rgba(244, 180, 0, 0.07), transparent 60%),
+			var(--bsa-bg) !important;
+		color: var(--bsa-text);
+	}
+
+	/* Cartes */
+	.bsa-admin .bg-white {
+		background-color: var(--bsa-card);
+		box-shadow: inset 0 0 0 1px var(--bsa-line);
+	}
+	.bsa-admin [class~='bg-[#f4f5f7]'],
+	.bsa-admin [class~='hover:bg-[#f4f5f7]']:hover {
+		background-color: rgba(255, 255, 255, 0.05);
+	}
+	.bsa-admin [class~='bg-[#eceef1]'],
+	.bsa-admin [class~='hover:bg-[#eceef1]']:hover,
+	.bsa-admin .hover\:bg-white:hover {
+		background-color: rgba(255, 255, 255, 0.09);
+	}
+	.bsa-admin .hover\:bg-dark-accent\/10:hover {
+		background-color: rgba(255, 255, 255, 0.08);
+	}
+	.bsa-admin .shadow-sm,
+	.bsa-admin .shadow-md,
+	.bsa-admin .shadow-lg {
+		--tw-shadow-color: rgba(0, 0, 0, 0.35);
+	}
+
+	/* Textes */
+	.bsa-admin .text-dark,
+	.bsa-admin .hover\:text-dark:hover {
+		color: var(--bsa-text);
+	}
+	.bsa-admin .text-dark-accent {
+		color: var(--bsa-muted);
+	}
+	.bsa-admin [class~='text-dark-accent/70'] {
+		color: rgba(143, 163, 199, 0.8);
+	}
+	.bsa-admin [class~='text-dark-accent/30'] {
+		color: rgba(143, 163, 199, 0.45);
+	}
+	.bsa-admin .text-dark\/70 {
+		color: rgba(241, 245, 255, 0.75);
+	}
+	.bsa-admin .text-primary {
+		color: #8fb0ff;
+	}
+	.bsa-admin .bg-primary\/10 {
+		background-color: rgba(143, 176, 255, 0.14);
+	}
+
+	/* Bordures */
+	.bsa-admin .border-dark-accent\/5 {
+		border-color: rgba(255, 255, 255, 0.05);
+	}
+	.bsa-admin .border-dark-accent\/10,
+	.bsa-admin .divide-dark-accent\/10 > :not(:last-child),
+	.bsa-admin .ring-dark-accent\/10 {
+		border-color: var(--bsa-line);
+		--tw-ring-color: var(--bsa-line);
+	}
+	.bsa-admin .border-dark-accent\/15,
+	.bsa-admin .border-dark-accent\/20 {
+		border-color: rgba(255, 255, 255, 0.14);
+	}
+	.bsa-admin .bg-dark-accent\/20,
+	.bsa-admin .bg-dark-accent\/10 {
+		background-color: rgba(255, 255, 255, 0.1);
+	}
+
+	/* Boutons / pastilles « foncées » → or */
+	.bsa-admin main .bg-dark,
+	.bsa-admin header .bg-dark {
+		background-color: var(--bsa-gold);
+		color: #0a1630;
+	}
+	.bsa-admin main .bg-dark.text-white,
+	.bsa-admin main .bg-dark .text-white {
+		color: #0a1630;
+	}
+	.bsa-admin main .bg-dark\/10 {
+		background-color: rgba(255, 255, 255, 0.1);
+	}
+	.bsa-admin main .bg-dark.border-l-dark\/30 {
+		background-color: rgba(255, 255, 255, 0.1);
+	}
+
+	/* Statuts (pastilles colorées) */
+	.bsa-admin .bg-green-100,
+	.bsa-admin .bg-green-50,
+	.bsa-admin .hover\:bg-green-200:hover,
+	.bsa-admin .hover\:bg-green-50:hover {
+		background-color: rgba(34, 197, 94, 0.16);
+	}
+	.bsa-admin .text-green-700,
+	.bsa-admin .text-green-800,
+	.bsa-admin .text-green-600,
+	.bsa-admin .hover\:text-green-700:hover {
+		color: #4ade80;
+	}
+	.bsa-admin .border-green-300 {
+		border-color: rgba(74, 222, 128, 0.4);
+	}
+	.bsa-admin .bg-red-100,
+	.bsa-admin .bg-red-50,
+	.bsa-admin .bg-red-200,
+	.bsa-admin .hover\:bg-red-100:hover,
+	.bsa-admin .hover\:bg-red-50:hover {
+		background-color: rgba(239, 68, 68, 0.16);
+	}
+	.bsa-admin .text-red-600,
+	.bsa-admin .text-red-700,
+	.bsa-admin .text-red-500,
+	.bsa-admin .hover\:text-red-600:hover {
+		color: #f87171;
+	}
+	.bsa-admin .border-red-300 {
+		border-color: rgba(248, 113, 113, 0.4);
+	}
+	.bsa-admin .bg-amber-100,
+	.bsa-admin .bg-amber-200,
+	.bsa-admin .bg-yellow-50,
+	.bsa-admin .bg-yellow-100 {
+		background-color: rgba(245, 158, 11, 0.16);
+	}
+	.bsa-admin .text-amber-600,
+	.bsa-admin .text-amber-700,
+	.bsa-admin .text-amber-800,
+	.bsa-admin .text-amber-900,
+	.bsa-admin .text-yellow-800 {
+		color: #fbbf24;
+	}
+	.bsa-admin .border-amber-200 {
+		border-color: rgba(251, 191, 36, 0.35);
+	}
+	.bsa-admin .bg-blue-100,
+	.bsa-admin .bg-blue-50 {
+		background-color: rgba(59, 130, 246, 0.18);
+	}
+	.bsa-admin .text-blue-800,
+	.bsa-admin .text-blue-700 {
+		color: #93c5fd;
+	}
+	.bsa-admin .bg-purple-100 {
+		background-color: rgba(168, 85, 247, 0.18);
+	}
+	.bsa-admin .text-purple-700 {
+		color: #d8b4fe;
+	}
+	.bsa-admin .bg-gray-100,
+	.bsa-admin .bg-gray-200,
+	.bsa-admin .bg-slate-200 {
+		background-color: rgba(255, 255, 255, 0.1);
+	}
+	.bsa-admin .text-gray-500,
+	.bsa-admin .text-gray-700,
+	.bsa-admin .text-slate-600 {
+		color: #cbd5e1;
+	}
+
+	/* Champs de formulaire */
+	.bsa-admin input:not([type='checkbox']):not([type='radio']):not([type='range']),
+	.bsa-admin select,
+	.bsa-admin textarea {
+		background-color: rgba(255, 255, 255, 0.06);
+		color: var(--bsa-text);
+		border-color: rgba(255, 255, 255, 0.14);
+	}
+	.bsa-admin input::placeholder,
+	.bsa-admin textarea::placeholder {
+		color: rgba(143, 163, 199, 0.6);
+	}
+	.bsa-admin select option {
+		background-color: #0c1b3d;
+		color: var(--bsa-text);
+	}
+	.bsa-admin input:focus-visible,
+	.bsa-admin select:focus-visible,
+	.bsa-admin textarea:focus-visible {
+		outline: 2px solid rgba(244, 180, 0, 0.55);
+		outline-offset: 1px;
+	}
+	.bsa-admin input[type='checkbox'] {
+		accent-color: var(--bsa-gold);
+	}
+
+	/* Scrollbars discrètes */
+	.bsa-admin * {
+		scrollbar-width: thin;
+		scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+	}
+}

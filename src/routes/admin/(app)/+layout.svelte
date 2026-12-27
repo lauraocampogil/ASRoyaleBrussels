@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import '$lib/admin-theme.css';
 
 	let { data, children } = $props();
 	let menuOpen = $state(false);
@@ -86,8 +87,8 @@
 		<img src="/assets/images/logo.svg" alt="Brussels Summit Academy" class="h-10 w-10 shrink-0 rounded-xl object-contain" />
 		{#if !compact}
 			<div class="min-w-0 leading-tight">
-				<p class="font-clash truncate text-sm text-white">Brussels Summit</p>
-				<p class="truncate text-[11px] text-white/40">Espace staff</p>
+				<p class="font-clash truncate text-sm font-semibold uppercase tracking-wide text-secondary">Brussels Summit</p>
+				<p class="truncate text-[10px] uppercase tracking-[0.18em] text-white/40">Academy · Staff</p>
 			</div>
 		{/if}
 	</div>
@@ -109,11 +110,11 @@
 							aria-current={active ? 'page' : undefined}
 							title={compact ? item.label : undefined}
 							class="group relative flex items-center rounded-xl py-2.5 text-sm transition-colors {compact ? 'justify-center' : 'gap-3 px-3'} {active
-								? 'bg-white/10 font-medium text-white'
-								: 'text-white/50 hover:bg-white/5 hover:text-white'}"
+								? 'bg-secondary/15 font-semibold text-secondary ring-1 ring-secondary/30'
+								: 'text-white/55 hover:bg-white/5 hover:text-white'}"
 						>
-							{#if active}<span class="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-secondary"></span>{/if}
-							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 {active ? 'text-secondary' : ''}">
+							
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
 								<path d={item.icon} />
 							</svg>
 							{#if !compact}<span class="truncate">{item.label}</span>{/if}
@@ -140,11 +141,11 @@
 	</div>
 {/snippet}
 
-<div class="flex min-h-screen w-full gap-4 bg-[#f4f5f7] p-3 sm:p-4 print:block print:bg-white print:p-0">
+<div class="bsa-admin flex min-h-screen w-full gap-4 bg-[#f4f5f7] p-3 sm:p-4 print:block print:bg-white print:p-0">
 	<!-- Sidebar desktop (réductible en rail d'icônes) -->
 	<div class="hidden shrink-0 transition-[width] duration-300 sm:block {sidebarOpen ? 'w-60' : 'w-[76px]'}">
 		<aside
-			class="sticky top-4 flex h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-3xl bg-dark py-6 shadow-sm transition-[padding] duration-300 {sidebarOpen ? 'px-3' : 'px-2.5'} print:hidden"
+			class="sticky top-4 flex h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-3xl border border-white/[0.07] bg-[#081733] py-6 shadow-lg shadow-black/30 transition-[padding] duration-300 {sidebarOpen ? 'px-3' : 'px-2.5'} print:hidden"
 		>
 			{@render navLinks(!sidebarOpen)}
 		</aside>
@@ -153,7 +154,7 @@
 	<!-- Tiroir mobile -->
 	{#if mobileNavOpen}
 		<button type="button" onclick={() => (mobileNavOpen = false)} class="fixed inset-0 z-40 bg-black/40 sm:hidden" aria-label="Fermer le menu"></button>
-		<aside class="fixed inset-y-3 left-3 z-50 flex w-64 flex-col rounded-3xl bg-dark px-3 py-6 shadow-lg sm:hidden">
+		<aside class="fixed inset-y-3 left-3 z-50 flex w-64 flex-col rounded-3xl border border-white/10 bg-[#081733] px-3 py-6 shadow-lg sm:hidden">
 			<button type="button" onclick={() => (mobileNavOpen = false)} class="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white" aria-label="Fermer le menu">
 				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
 			</button>
@@ -162,7 +163,7 @@
 	{/if}
 
 	<div class="flex min-w-0 flex-1 flex-col gap-4">
-		<header class="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm sm:px-6 print:hidden">
+		<header class="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-[#0c1b3d]/80 px-4 py-3 shadow-lg shadow-black/20 backdrop-blur sm:px-6 print:hidden">
 			<div class="flex min-w-0 items-center gap-3">
 				<button type="button" onclick={() => (mobileNavOpen = true)} class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-dark-accent hover:bg-[#f4f5f7] sm:hidden" aria-label="Ouvrir le menu">
 					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>

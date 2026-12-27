@@ -108,6 +108,52 @@
 		const [y, mo] = m.split('-');
 		return `${MONTH_LABELS[Number(mo) - 1]} ${y}`;
 	}
+
+	// ---- Évaluation / fiche (stockée dans Registration.stats, modifiable ici) ----
+	const TECH = [
+		['dribble', 'Dribble', 'bg-green-500'],
+		['passe', 'Passe', 'bg-blue-500'],
+		['finition', 'Finition', 'bg-blue-500'],
+		['controle', 'Contrôle', 'bg-green-500'],
+		['vitesse', 'Vitesse', 'bg-green-500'],
+		['vision', 'Vision du jeu', 'bg-blue-500']
+	] as const;
+	const POTENTIALS = ['Élevé', 'Moyen', 'À développer'];
+
+	function initEv(p: any) {
+		const st = p?.stats ?? {};
+		const e = st.evaluation ?? {};
+		return {
+			height: st.height ?? '',
+			weight: st.weight ?? '',
+			foot: st.foot ?? '',
+			global: e.global ?? 0,
+			progress: e.progress ?? 0,
+			level: e.level ?? '',
+			potential: e.potential ?? '',
+			technique: Object.fromEntries(TECH.map(([k]) => [k, e.technique?.[k] ?? 0])) as Record<string, number>,
+			objectives: (e.objectives ?? []).join('\n')
+		};
+	}
+	let ev = $state(initEv(null));
+	let evFor = '';
+	$effect(() => {
+		const id = selected ? String(selected.id) : '';
+		// Recharge le formulaire quand on change de joueur ou que les données sont mises à jour
+		const snap = selected ? JSON.stringify(selected.stats ?? {}) : '';
+		const key = id + snap;
+		if (key !== evFor) {
+			evFor = key;
+			ev = initEv(selected);
+		}
+	});
+	const bsaNumber = (p: any) => `BSA-${String(p.id).padStart(5, '0')}`;
+	const photoOf = (p: any) => (p.dossier?.photo_club ? `/admin/id-card/${p.dossier.photo_club}` : null);
+	const objectiveList = $derived(ev.objectives.split('\n').map((l: string) => l.trim()).filter(Boolean));
+	const CIRC = 2 * Math.PI * 44;
+	let evSaved = $state(false);
+	let evSaving = $state(false);
+
 	let today = new Date().toISOString().slice(0, 10);
 	let thisMonth = today.slice(0, 7);
 	let payType = $state('mensuel');
@@ -176,13 +222,20 @@
 					class="flex flex-col rounded-2xl border-t-4 bg-white p-3.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md {stageOf(p).bar.replace('border-l-', 'border-t-')}"
 				>
 					<div class="flex items-center gap-3">
-						<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-dark text-xs font-semibold text-white">{initials(p)}</span>
-						<div class="min-w-0">
+						{#if photoOf(p)}
+							<img src={photoOf(p)} alt="" class="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-secondary/60" />
+						{:else}
+							<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-dark text-xs font-semibold text-white">{initials(p)}</span>
+						{/if}
+						<div class="min-w-0 flex-1">
 							<p class="font-clash truncate text-sm text-dark">{p.first_name} {p.last_name}</p>
 							<p class="truncate text-xs text-dark-accent">
 								{[p.preferred_position, age(p.birth_date) ? `${age(p.birth_date)} ans` : null].filter(Boolean).join(' · ') || '—'}
 							</p>
 						</div>
+						{#if p.stats?.evaluation?.global}
+							<span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-green-500 text-xs font-bold text-green-400" title="Note globale">{p.stats.evaluation.global}</span>
+						{/if}
 					</div>
 					<p class="mt-2 truncate text-xs text-dark-accent">{p.current_club ?? '—'}</p>
 					<div class="mt-2 flex flex-wrap gap-1">
@@ -308,25 +361,46 @@
 	{@const p = selected}
 	<div class="fixed inset-0 z-40 flex justify-end bg-black/40" role="presentation" onclick={close}>
 		<aside
-			class="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl"
+			class="flex h-full w-full max-w-5xl flex-col bg-[#071331] shadow-2xl ring-1 ring-white/10"
 			role="dialog"
 			tabindex="-1"
 			onclick={(e) => e.stopPropagation()}
 			onkeydown={(e) => e.key === 'Escape' && close()}
 		>
-			<div class="border-b border-dark-accent/10 p-5">
-				<div class="flex items-start gap-4">
-					<span class="flex h-14 w-14 items-center justify-center rounded-full bg-dark text-lg font-semibold text-white">{initials(p)}</span>
-					<div class="flex-1">
-						<h2 class="text-xl font-semibold text-dark">{p.first_name} {p.last_name}</h2>
-						<p class="text-sm text-dark-accent">
-							{[p.preferred_position, age(p.birth_date) ? `${age(p.birth_date)} ans` : null, p.current_club].filter(Boolean).join(' · ')}
-						</p>
-						<span class="mt-2 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium {stageOf(p).badge}">
-							<span class="h-2 w-2 rounded-full {stageOf(p).dot}"></span>{stageOf(p).short}
-						</span>
+			<div class="border-b border-white/10 p-4 sm:p-5">
+				<div class="flex flex-col gap-4 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#12295a] via-[#0c1b3d] to-[#0a1630] p-4 sm:flex-row sm:items-stretch sm:p-5">
+					<div class="relative h-40 w-32 shrink-0 self-center overflow-hidden rounded-2xl bg-gradient-to-br from-secondary/80 to-[#1b3a8a] sm:h-44 sm:w-36 sm:self-auto">
+						{#if photoOf(p)}
+							<img src={photoOf(p)} alt={p.first_name} class="h-full w-full object-cover" />
+						{:else}
+							<span class="font-clash absolute inset-0 flex items-center justify-center text-5xl text-white/90">{initials(p)}</span>
+						{/if}
 					</div>
-					<button onclick={close} class="rounded-full p-2 text-dark-accent hover:bg-[#f4f5f7]" aria-label="Fermer">✕</button>
+					<div class="min-w-0 flex-1">
+						<div class="flex items-start justify-between gap-3">
+							<div class="min-w-0">
+								<h2 class="font-clash truncate text-2xl font-semibold text-white sm:text-3xl">{p.first_name} {p.last_name}</h2>
+								<p class="mt-0.5 text-base font-semibold text-secondary">{p.preferred_position || 'Poste à définir'}</p>
+							</div>
+							<button onclick={close} class="shrink-0 rounded-full bg-white/10 p-2 text-white/70 hover:bg-white/20 hover:text-white" aria-label="Fermer">✕</button>
+						</div>
+						<div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/80">
+							{#if p.nationality}<span>🌍 {p.nationality}</span>{/if}
+							{#if age(p.birth_date)}<span>🎂 {fmtDate(p.birth_date)} ({age(p.birth_date)} ans)</span>{/if}
+							{#if ev.height}<span>📏 {ev.height} cm</span>{/if}
+							{#if ev.weight}<span>⚖️ {ev.weight} kg</span>{/if}
+						</div>
+						<div class="mt-2 space-y-1 text-sm text-white/80">
+							{#if ev.foot}<p>Pied dominant : <b class="text-white">{ev.foot}</b></p>{/if}
+							<p>Club actuel : <b class="text-white">{p.current_club || '—'}</b>{#if p.division} <span class="text-white/60">({p.division})</span>{/if}</p>
+						</div>
+						<div class="mt-3 flex flex-wrap items-center gap-2">
+							<span class="rounded-lg bg-[#1d4ed8]/40 px-3 py-1 text-xs font-semibold text-blue-100 ring-1 ring-blue-300/30">Numéro BSA : {bsaNumber(p)}</span>
+							<span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium {stageOf(p).badge}">
+								<span class="h-2 w-2 rounded-full {stageOf(p).dot}"></span>{stageOf(p).short}
+							</span>
+						</div>
+					</div>
 				</div>
 
 				<div class="mt-4 flex flex-wrap gap-2">
@@ -380,10 +454,10 @@
 				</div>
 
 				<nav class="mt-4 flex gap-1 overflow-x-auto text-sm">
-					{#each [['resume', 'Résumé'], ['dossier', 'Dossier'], ['paiements', 'Paiements'], ['presences', 'Présences']] as [k, l]}
+					{#each [['resume', 'Profil'], ['dossier', 'Dossier'], ['paiements', 'Paiements'], ['presences', 'Présences']] as [k, l]}
 						<button
 							onclick={() => (tab = k as any)}
-							class="rounded-full px-4 py-1.5 font-medium {tab === k ? 'bg-dark text-white' : 'text-dark-accent hover:bg-[#f4f5f7]'}"
+							class="whitespace-nowrap rounded-full px-4 py-1.5 font-medium {tab === k ? 'bg-secondary text-[#0a1630]' : 'text-white/60 hover:bg-white/10'}"
 							>{l}</button
 						>
 					{/each}
@@ -392,20 +466,118 @@
 
 			<div class="flex-1 overflow-y-auto p-5">
 				{#if tab === 'resume'}
-					<dl class="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-						{#each [
-							['Email', p.email], ['Téléphone', p.phone], ['Instagram', p.instagram],
-							['Date de naissance', fmtDate(p.birth_date)], ['Genre', p.gender], ['Poste préféré', p.preferred_position],
-							['Club actuel', p.current_club], ['Division', p.division], ['Lieu de naissance', p.birth_place],
-							['Nationalité', p.nationality], ['Adresse', [p.address, p.postal_code].filter(Boolean).join(', ')], ['Origine', p.type === 'talent_days' ? 'Talent Day' : 'Faire un essai']
-						] as [l, v]}
-							<div><dt class="text-xs uppercase text-dark-accent">{l}</dt><dd class="font-medium text-dark">{show(v)}</dd></div>
-						{/each}
-					</dl>
-					<div class="mt-6 flex flex-wrap gap-2">
-						{#if p.id_card_front}<a target="_blank" href={`/admin/id-card/${p.id_card_front}`} class="rounded-xl border border-dark-accent/10 px-3 py-2 text-sm">Carte d'identité (recto)</a>{/if}
-						{#if p.id_card_back}<a target="_blank" href={`/admin/id-card/${p.id_card_back}`} class="rounded-xl border border-dark-accent/10 px-3 py-2 text-sm">Carte d'identité (verso)</a>{/if}
-					</div>
+					<form
+						method="POST"
+						action="/admin?/updateEvaluation"
+						use:enhance={() => {
+							evSaving = true;
+							evSaved = false;
+							return async ({ result, update }) => {
+								evSaving = false;
+								if (result.type === 'failure') alert(String((result.data as any)?.error ?? 'Erreur'));
+								else evSaved = true;
+								await update({ reset: false });
+							};
+						}}
+						oninput={() => (evSaved = false)}
+					>
+						<input type="hidden" name="id" value={p.id} />
+						<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+							<!-- Informations générales -->
+							<section class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">ⓘ</span> Informations générales</h3>
+								<dl class="space-y-2 text-sm">
+									{#each [['Email', p.email], ['Téléphone', p.phone], ['Instagram', p.instagram], ['Genre', p.gender], ['Naissance', fmtDate(p.birth_date)], ['Lieu', p.birth_place], ['Adresse', [p.address, p.postal_code].filter(Boolean).join(', ')], ['Origine', p.type === 'talent_days' ? 'Talent Day' : 'Faire un essai']] as [l, v]}
+										<div class="flex justify-between gap-3"><dt class="shrink-0 text-dark-accent">{l}</dt><dd class="min-w-0 truncate text-right font-medium text-dark">{show(v)}</dd></div>
+									{/each}
+								</dl>
+								<div class="mt-4 grid grid-cols-3 gap-2 text-xs">
+									<label class="text-dark-accent">Taille (cm)<input type="number" name="height" min="100" max="230" bind:value={ev.height} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm" /></label>
+									<label class="text-dark-accent">Poids (kg)<input type="number" name="weight" min="20" max="150" bind:value={ev.weight} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm" /></label>
+									<label class="text-dark-accent">Pied
+										<select name="foot" bind:value={ev.foot} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm">
+											<option value="">—</option><option>Droit</option><option>Gauche</option><option>Les deux</option>
+										</select>
+									</label>
+								</div>
+								<div class="mt-4 flex flex-wrap gap-2">
+									{#if p.id_card_front}<a target="_blank" href={`/admin/id-card/${p.id_card_front}`} class="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10">Carte d'identité (recto)</a>{/if}
+									{#if p.id_card_back}<a target="_blank" href={`/admin/id-card/${p.id_card_back}`} class="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10">Carte d'identité (verso)</a>{/if}
+								</div>
+							</section>
+
+							<!-- Profil technique -->
+							<section class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+								<h3 class="mb-1 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">⚽</span> Profil technique</h3>
+								<p class="mb-3 text-[11px] text-dark-accent">Saisie manuelle · sera alimenté par la technologie</p>
+								<div class="space-y-3">
+									{#each TECH as [k, label, color]}
+										<div>
+											<div class="mb-1 flex items-center justify-between text-sm">
+												<span class="text-white/90">{label}</span>
+												<input type="number" name={`t_${k}`} min="0" max="100" bind:value={ev.technique[k]} class="w-14 rounded-md border px-1.5 py-0.5 text-right text-sm font-semibold" />
+											</div>
+											<input type="range" min="0" max="100" bind:value={ev.technique[k]} class="h-1.5 w-full cursor-pointer accent-secondary" aria-label={label} />
+											<div class="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div class="h-full rounded-full {color}" style={`width:${ev.technique[k]}%`}></div></div>
+										</div>
+									{/each}
+								</div>
+							</section>
+
+							<!-- Évaluation globale -->
+							<section class="rounded-2xl border border-white/10 bg-white/[0.04] p-4 md:col-span-2 xl:col-span-1">
+								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">♛</span> Évaluation globale BSA</h3>
+								<div class="flex items-center gap-4">
+									<div class="relative h-28 w-28 shrink-0">
+										<svg viewBox="0 0 100 100" class="h-full w-full -rotate-90">
+											<circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="9" />
+											<circle cx="50" cy="50" r="44" fill="none" stroke="#22c55e" stroke-width="9" stroke-linecap="round" stroke-dasharray={CIRC} stroke-dashoffset={CIRC * (1 - Math.min(100, Math.max(0, Number(ev.global) || 0)) / 100)} style="transition: stroke-dashoffset .4s" />
+										</svg>
+										<div class="absolute inset-0 flex flex-col items-center justify-center">
+											<span class="font-clash text-3xl font-semibold text-white">{ev.global || 0}</span>
+											<span class="text-[11px] text-dark-accent">/100</span>
+										</div>
+									</div>
+									<div class="min-w-0 flex-1 space-y-1.5 text-sm text-white/90">
+										<label class="block text-xs text-dark-accent">Note globale
+											<input type="number" name="global" min="0" max="100" bind:value={ev.global} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm font-semibold" />
+										</label>
+										<label class="block text-xs text-dark-accent">Potentiel
+											<select name="potential" bind:value={ev.potential} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm">
+												<option value="">—</option>
+												{#each POTENTIALS as o}<option>{o}</option>{/each}
+											</select>
+										</label>
+									</div>
+								</div>
+								<label class="mt-3 block text-xs text-dark-accent">Niveau actuel
+									<input name="level" bind:value={ev.level} placeholder="Ex. Deuxième Provinciale" class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm" />
+								</label>
+							</section>
+
+							<!-- Objectifs de développement -->
+							<section class="rounded-2xl border border-white/10 bg-white/[0.04] p-4 md:col-span-2">
+								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">◎</span> Objectifs de développement</h3>
+								<ul class="mb-3 grid gap-1.5 text-sm text-white/90 sm:grid-cols-2">
+									{#each objectiveList as o}<li class="flex items-start gap-2"><span class="mt-0.5 text-green-400">✔</span>{o}</li>
+									{:else}<li class="text-dark-accent">Aucun objectif pour l'instant.</li>{/each}
+								</ul>
+								<textarea name="objectives" rows="3" bind:value={ev.objectives} placeholder="Un objectif par ligne (ex. Améliorer la prise de décision)" class="w-full rounded-lg border px-3 py-2 text-sm"></textarea>
+								<div class="mt-3">
+									<div class="mb-1 flex items-center justify-between text-xs text-dark-accent">
+										<span>Progression globale</span>
+										<span class="flex items-center gap-1"><input type="number" name="progress" min="0" max="100" bind:value={ev.progress} class="w-14 rounded-md border px-1.5 py-0.5 text-right text-sm font-semibold" />%</span>
+									</div>
+									<div class="h-2 overflow-hidden rounded-full bg-white/10"><div class="h-full rounded-full bg-gradient-to-r from-green-500 to-secondary" style={`width:${Math.min(100, Math.max(0, Number(ev.progress) || 0))}%`}></div></div>
+								</div>
+							</section>
+						</div>
+
+						<div class="sticky bottom-0 -mx-1 mt-4 flex items-center justify-end gap-3 rounded-2xl border border-white/10 bg-[#0c1b3d]/95 p-3 backdrop-blur">
+							{#if evSaved}<span class="text-sm text-green-400">✓ Enregistré</span>{/if}
+							<button disabled={evSaving} class="rounded-xl bg-secondary px-5 py-2 text-sm font-semibold text-[#0a1630] disabled:opacity-60">{evSaving ? 'Enregistrement…' : 'Enregistrer la fiche'}</button>
+						</div>
+					</form>
 				{:else if tab === 'dossier'}
 					{#if !p.hasDossier}
 						<div class="rounded-2xl bg-blue-50 p-5 text-sm text-blue-800">
@@ -476,7 +648,7 @@
 							<input type="month" name="mois" value={thisMonth} class="mt-1 block rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-dark" />
 						</label>
 						<button class="rounded-xl bg-amber-500 px-4 py-2 font-medium text-white hover:bg-amber-600">✉ Envoyer un rappel par email</button>
-						{#each p.paiements.filter((x) => x.type === 'rappel').slice(-1) as r}
+						{#each p.paiements.filter((x: any) => x.type === 'rappel').slice(-1) as r}
 							<span class="text-xs text-amber-900">Dernier rappel : {fmtDate(r.date)} ({monthLabel(r.mois)})</span>
 						{/each}
 					</form>

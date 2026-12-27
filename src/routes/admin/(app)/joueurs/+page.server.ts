@@ -41,7 +41,7 @@ export const load: PageServerLoad = async ({ fetch }) => {
 	);
 
 	const players = rows
-		.map((r) => {
+		.map((r): Record<string, any> => {
 			const dossier = parseJsonField<Record<string, any>>(r.dossier);
 			const hasDossier = !!dossier && Object.keys(dossier).length > 0;
 			const status: string = r.status ?? 'pending';
@@ -69,7 +69,8 @@ export const load: PageServerLoad = async ({ fetch }) => {
 				hasDossier,
 				dossier: dossier ?? {},
 				paiements: parseJsonField(r.paiements) ?? [],
-				presences: parseJsonField(r.presences) ?? {}
+				presences: parseJsonField(r.presences) ?? {},
+				stats: parseJsonField(r.stats) ?? {}
 			};
 		})
 		.filter((p) => p.stage !== 'archive');

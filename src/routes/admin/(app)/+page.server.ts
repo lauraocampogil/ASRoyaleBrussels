@@ -811,10 +811,58 @@ export const actions: Actions = {
 
 		// Pas de fiche publique : les stats sont gardées sur l'inscription (privé, pas sur le site).
 		if (!registrationId) return fail(400, { error: 'Joueur introuvable.' });
-		const patch = await patchRegistration(registrationId, { stats });
+		const current = await readStats(fetch, registrationId);
+		const patch = await patchRegistration(registrationId, { stats: { ...current, ...stats } });
 		if (!patch.ok) {
 			return fail(500, { error: "Les statistiques n'ont pas pu être enregistrées (champ « stats » ?)." });
 		}
 		return { success: true };
+	},
+
+	// Fiche joueur : infos clés + évaluation (note /100, profil technique, objectifs).
+	// Tout est gardé dans Registration.stats (privé), sans toucher aux autres clés.
+	updateEvaluation: async ({ request, fetch }) => {
+		const data = await request.formData();
+		const id = String(data.get('id') ?? '');
+		if (!id) return fail(400, { error: 'Joueur introuvable.' });
+		const clamp = (v: FormDataEntryValue | null) => {
+			const n = numOrNull(v);
+			return n === null ? null : Math.max(0, Math.min(100, Math.round(n)));
+		};
+		const technique: Record<string, number | null> = {};
+		for (const k of ['dribble', 'passe', 'finition', 'controle', 'vitesse', 'vision']) technique[k] = clamp(data.get(`t_${k}`));
+		const objectives = String(data.get('objectives') ?? '')
+			.split('\n')
+			.map((l) => l.trim())
+			.filter(Boolean)
+			.slice(0, 8);
+		const current = await readStats(fetch, id);
+		const stats = {
+			...current,
+			height: numOrNull(data.get('height')),
+			weight: numOrNull(data.get('weight')),
+			foot: String(data.get('foot') ?? '') || null,
+			evaluation: {
+				global: clamp(data.get('global')),
+				progress: clamp(data.get('progress')),
+				level: String(data.get('level') ?? '').trim() || null,
+				potential: String(data.get('potential') ?? '').trim() || null,
+				technique,
+				objectives
+			}
+		};
+		const patch = await patchRegistration(id, { stats });
+		if (!patch.ok) return fail(500, { error: "L'évaluation n'a pas pu être enregistrée (champ « stats » dans Directus ?)." });
+		return { success: true };
 	}
 };
+
+async function readStats(fetch: typeof globalThis.fetch, id: string): Promise<Record<string, any>> {
+	try {
+		const res = await fetch(`${PUBLIC_DIRECTUS_URL}/items/Registration/${id}?fields=stats`, { headers: getAuthHeaders() });
+		if (!res.ok) return {};
+		return parseJsonField<Record<string, any>>((await res.json()).data?.stats) ?? {};
+	} catch {
+		return {};
+	}
+}
