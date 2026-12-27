@@ -131,6 +131,8 @@
 	.bsa-admin.bsa-dark .border-red-300 {
 		border-color: rgba(248, 113, 113, 0.4);
 	}
+	.bsa-admin.bsa-dark .bg-amber-50,
+	.bsa-admin.bsa-dark .hover\:bg-amber-200:hover,
 	.bsa-admin.bsa-dark .bg-amber-100,
 	.bsa-admin.bsa-dark .bg-amber-200,
 	.bsa-admin.bsa-dark .bg-yellow-50,
@@ -144,6 +146,7 @@
 	.bsa-admin.bsa-dark .text-yellow-800 {
 		color: #fbbf24;
 	}
+	.bsa-admin.bsa-dark .border-amber-300\/50,
 	.bsa-admin.bsa-dark .border-amber-200 {
 		border-color: rgba(251, 191, 36, 0.35);
 	}

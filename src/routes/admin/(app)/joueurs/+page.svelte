@@ -410,13 +410,13 @@
 		<button onclick={close} class="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-dark shadow-sm hover:opacity-90">{fromTalents ? '← Retour aux talents' : '← Retour aux joueurs'}</button>
 		<section class="bsa-fiche overflow-hidden rounded-3xl">
 			<div class="border-b border-dark-accent/10 p-3 sm:p-4">
-				<div class="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#1b44a0] via-[#112e68] to-[#0a1b42] p-4 sm:p-6">
+				<div class="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#1b44a0] via-[#112e68] to-[#0a1b42] p-4">
 					<div class="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-secondary/25 blur-3xl"></div>
 					<div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 18px 18px"></div>
 					<button onclick={close} class="absolute right-3 top-3 z-10 rounded-full bg-white/10 p-2 text-[#ffffffb3] hover:bg-white/20 hover:text-[#ffffff]" aria-label="Fermer">✕</button>
 
 					<div class="relative flex flex-col gap-5 md:flex-row md:items-center">
-						<div class="relative h-44 w-36 shrink-0 self-center overflow-hidden rounded-2xl bg-gradient-to-br from-secondary/80 to-[#1b3a8a] shadow-2xl ring-4 ring-secondary/70 md:h-52 md:w-40">
+						<div class="relative h-32 w-28 shrink-0 self-center overflow-hidden rounded-2xl bg-gradient-to-br from-secondary/80 to-[#1b3a8a] shadow-2xl ring-4 ring-secondary/70 md:h-40 md:w-32">
 							{#if photoOf(p)}
 								<img src={photoOf(p)} alt={p.first_name} class="h-full w-full object-cover" />
 							{:else}
@@ -425,7 +425,7 @@
 						</div>
 
 						<div class="min-w-0 flex-1 text-center md:text-left">
-							<h2 class="font-clash text-3xl font-semibold leading-tight text-[#ffffff] sm:text-4xl">{p.first_name} {p.last_name}</h2>
+							<h2 class="font-clash text-2xl font-semibold leading-tight text-[#ffffff] sm:text-3xl">{p.first_name} {p.last_name}</h2>
 							<div class="mt-2 flex flex-wrap items-center justify-center gap-2 md:justify-start">
 								<span class="rounded-full bg-secondary px-3 py-1 text-sm font-bold text-[#0a1630]">{p.preferred_position || 'Poste à définir'}</span>
 								<span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium {stageOf(p).badge}"><span class="h-2 w-2 rounded-full {stageOf(p).dot}"></span>{stageOf(p).short}</span>
@@ -442,13 +442,13 @@
 						</div>
 
 						<div class="flex shrink-0 flex-col items-center self-center">
-							<div class="relative h-28 w-28">
+							<div class="relative h-24 w-24">
 								<svg viewBox="0 0 100 100" class="h-full w-full -rotate-90">
 									<circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="9" />
 									<circle cx="50" cy="50" r="44" fill="none" stroke={ringColor(Number(ev.global) || 0)} stroke-width="9" stroke-linecap="round" stroke-dasharray={CIRC} stroke-dashoffset={CIRC * (1 - Math.min(100, Math.max(0, Number(ev.global) || 0)) / 100)} style="transition: stroke-dashoffset .4s" />
 								</svg>
 								<div class="absolute inset-0 flex flex-col items-center justify-center">
-									<span class="font-clash text-4xl font-semibold text-[#ffffff]">{ev.global || '—'}</span>
+									<span class="font-clash text-3xl font-semibold text-[#ffffff]">{ev.global || '—'}</span>
 									<span class="text-[11px] text-[#ffffff99]">/100</span>
 								</div>
 							</div>
@@ -457,14 +457,14 @@
 						</div>
 					</div>
 
-					<div class="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
+					<div class="relative mt-4 grid grid-cols-5 gap-2">
 						{#each [['Matchs', ev.games || 0], ['Buts', ev.goals || 0], ['Passes déc.', ev.assists || 0], ['Présence', presStats.rate === null ? '—' : `${presStats.rate}%`], ['Paiements', `${payStats.paid}/12`]] as [l, v]}
-							<div class="rounded-xl bg-white/10 px-3 py-2 text-center backdrop-blur"><p class="font-clash text-xl text-[#ffffff]">{v}</p><p class="text-[11px] text-[#ffffffa0]">{l}</p></div>
+							<div class="rounded-xl bg-white/10 px-1.5 py-1.5 text-center backdrop-blur"><p class="font-clash text-base text-[#ffffff] sm:text-lg">{v}</p><p class="truncate text-[10px] text-[#ffffffa0] sm:text-[11px]">{l}</p></div>
 						{/each}
 					</div>
 				</div>
 
-				<div class="mt-4 flex flex-wrap gap-2">
+				<div class="mt-3 flex flex-wrap gap-2">
 					<form method="POST" action="/admin?/updateStatus" use:enhance class="flex gap-2">
 						<input type="hidden" name="id" value={p.id} />
 						<select name="status" value={p.status} class="rounded-xl border border-dark-accent/10 px-3 py-2 text-sm">
@@ -514,7 +514,7 @@
 					{/if}
 				</div>
 
-				<nav class="mt-4 flex gap-1 overflow-x-auto text-sm">
+				<nav class="mt-3 flex gap-1 overflow-x-auto text-sm">
 					{#each [['resume', 'Profil'], ['dossier', 'Dossier'], ['paiements', 'Paiements'], ['presences', 'Présences']] as [k, l]}
 						<button
 							onclick={() => (tab = k as any)}
@@ -543,21 +543,21 @@
 						oninput={() => (evSaved = false)}
 					>
 						<input type="hidden" name="id" value={p.id} />
-						<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-12">
+						<div class="grid gap-3 md:grid-cols-2 xl:grid-cols-12">
 							<!-- Profil technique -->
-							<section class="bsa-fc rounded-2xl border p-4 xl:col-span-4">
+							<section class="bsa-fc rounded-2xl border border-t-2 border-t-green-500 p-4 xl:col-span-7">
 								<h3 class="mb-0.5 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">⚽</span> Profil technique</h3>
 								<p class="mb-2 text-[11px] text-dark-accent">Saisie manuelle · sera alimenté par la technologie</p>
-								<svg viewBox="0 0 120 120" class="mx-auto mb-2 h-36 w-36">
+								<div class="flex flex-col items-center gap-3 sm:flex-row"><svg viewBox="0 0 120 120" class="h-40 w-40 shrink-0">
 									{#each [25, 50, 75, 100] as g}<polygon points={radarRing(g)} fill="none" stroke="currentColor" class="text-dark-accent/30" stroke-width="0.5" />{/each}
 									{#each TECH as _, i}<line x1="60" y1="60" x2={radarPoint(i, 100)[0]} y2={radarPoint(i, 100)[1]} stroke="currentColor" class="text-dark-accent/30" stroke-width="0.5" />{/each}
 									<polygon points={radarPoly} fill="rgba(34,197,94,0.3)" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" style="transition: all .3s" />
 									{#each TECH as [, label], i}<text x={radarPoint(i, 100, 54)[0]} y={radarPoint(i, 100, 54)[1] + 2} text-anchor="middle" font-size="5.5" fill="currentColor" class="text-dark-accent">{label}</text>{/each}
 								</svg>
-								<div class="space-y-2">
+								<div class="w-full min-w-0 flex-1 space-y-2">
 									{#each TECH as [k, label, color]}
 										<div class="flex items-center gap-2 text-sm">
-											<span class="w-24 shrink-0 text-white/90">{label}</span>
+											<span class="w-20 shrink-0 text-white/90">{label}</span>
 											<div class="relative h-2.5 flex-1 rounded-full bg-white/10">
 												<div class="h-full rounded-full {color}" style={`width:${ev.technique[k]}%`}></div>
 												<input type="range" min="0" max="100" bind:value={ev.technique[k]} class="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={label} />
@@ -566,10 +566,11 @@
 										</div>
 									{/each}
 								</div>
+								</div>
 							</section>
 
 							<!-- Évaluation + objectifs -->
-							<section class="bsa-fc rounded-2xl border p-4 xl:col-span-4">
+							<section class="bsa-fc rounded-2xl border border-t-2 border-t-secondary p-4 xl:col-span-5">
 								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">♛</span> Évaluation globale BSA</h3>
 								<div class="grid grid-cols-3 gap-2 text-xs">
 									<label class="text-dark-accent">Note /100<input type="number" name="global" min="0" max="100" bind:value={ev.global} class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm font-semibold" /></label>
@@ -582,20 +583,14 @@
 								<label class="mt-3 block text-xs text-dark-accent">Niveau actuel
 									<input name="level" bind:value={ev.level} placeholder="Ex. Deuxième Provinciale" class="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm" />
 								</label>
-								<h4 class="mb-2 mt-4 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">◎</span> Objectifs de développement</h4>
-								<ul class="mb-2 space-y-1 text-sm text-white/90">
-									{#each objectiveList as o}<li class="flex items-start gap-2"><span class="mt-0.5 text-green-400">✔</span>{o}</li>
-									{:else}<li class="text-xs text-dark-accent">Aucun objectif pour l'instant.</li>{/each}
-								</ul>
-								<textarea name="objectives" rows="3" bind:value={ev.objectives} placeholder="Un objectif par ligne" class="w-full rounded-lg border px-3 py-2 text-sm"></textarea>
 							</section>
 
 							<!-- Infos + physique + saison -->
-							<section class="bsa-fc rounded-2xl border p-4 md:col-span-2 xl:col-span-4">
+							<section class="bsa-fc rounded-2xl border border-t-2 border-t-purple-400 p-4 xl:col-span-4">
 								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">ⓘ</span> Informations</h3>
-								<dl class="space-y-1.5 text-sm">
+								<dl class="grid grid-cols-1 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-2">
 									{#each [['Email', p.email], ['Téléphone', p.phone], ['Instagram', p.instagram], ['Genre', p.gender], ['Naissance', fmtDate(p.birth_date)], ['Lieu', p.birth_place], ['Adresse', [p.address, p.postal_code].filter(Boolean).join(', ')], ['Origine', p.type === 'talent_days' ? 'Talent Day' : 'Faire un essai']] as [l, v]}
-										<div class="flex justify-between gap-3"><dt class="shrink-0 text-dark-accent">{l}</dt><dd class="min-w-0 truncate text-right font-medium text-dark">{show(v)}</dd></div>
+										<div class="min-w-0"><dt class="text-[10px] uppercase tracking-wide text-dark-accent">{l}</dt><dd class="truncate font-medium text-dark">{show(v)}</dd></div>
 									{/each}
 								</dl>
 								<div class="mt-4 grid grid-cols-3 gap-2 text-xs">
@@ -614,8 +609,18 @@
 								</div>
 							</section>
 
+							<!-- Objectifs -->
+							<section class="bsa-fc rounded-2xl border border-t-2 border-t-blue-500 p-4 xl:col-span-4">
+								<h3 class="mb-2 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">◎</span> Objectifs</h3>
+								<ul class="mb-2 space-y-1 text-sm text-white/90">
+									{#each objectiveList as o}<li class="flex items-start gap-2"><span class="mt-0.5 text-green-400">✔</span>{o}</li>
+									{:else}<li class="text-xs text-dark-accent">Aucun objectif pour l'instant.</li>{/each}
+								</ul>
+								<textarea name="objectives" rows="2" bind:value={ev.objectives} placeholder="Un objectif par ligne" class="w-full rounded-lg border px-3 py-2 text-sm"></textarea>
+							</section>
+
 							<!-- Présences -->
-							<section class="bsa-fc rounded-2xl border p-4 xl:col-span-6">
+							<section class="bsa-fc rounded-2xl border border-t-2 border-t-green-500 p-4 xl:col-span-4">
 								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">✔</span> Présences</h3>
 								<div class="flex items-center gap-4">
 									<div class="relative h-24 w-24 shrink-0">
@@ -642,9 +647,9 @@
 							</section>
 
 							<!-- Paiements -->
-							<section class="bsa-fc rounded-2xl border p-4 xl:col-span-6">
+							<section class="bsa-fc rounded-2xl border border-t-2 border-t-amber-400 p-4 xl:col-span-12">
 								<h3 class="mb-3 flex items-center justify-between gap-2 text-sm font-semibold text-white"><span class="flex items-center gap-2"><span class="text-secondary">€</span> Paiements · 12 derniers mois</span><span class="text-xs font-normal text-dark-accent">{payStats.paid}/12 payés</span></h3>
-								<div class="grid grid-cols-6 gap-2 sm:grid-cols-12">
+								<div class="grid grid-cols-6 gap-1.5 sm:grid-cols-12">
 									{#each payStats.months as m}
 										<div class="rounded-lg py-2 text-center text-[11px] font-medium {m.paid ? 'bg-green-500/20 text-green-400' : 'bg-red-500/15 text-red-400'}">
 											{shortMonth(m.k)}<br />{m.paid ? '✓' : '·'}
@@ -723,15 +728,17 @@
 							if (result.type === 'failure') alert(String((result.data as any)?.error ?? 'Erreur'));
 							await update({ reset: false });
 						};
-					}} class="mb-4 flex flex-wrap items-end gap-3 rounded-2xl bg-amber-50 p-4 text-sm">
+					}} class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300/50 bg-amber-50 p-4 text-sm">
 						<input type="hidden" name="id" value={p.id} />
-						<label class="text-xs text-amber-900">Mois à rappeler
-							<input type="month" name="mois" value={thisMonth} class="mt-1 block rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-dark" />
-						</label>
-						<button class="rounded-xl bg-amber-500 px-4 py-2 font-medium text-white hover:bg-amber-600">✉ Envoyer un rappel par email</button>
-						{#each p.paiements.filter((x: any) => x.type === 'rappel').slice(-1) as r}
-							<span class="text-xs text-amber-900">Dernier rappel : {fmtDate(r.date)} ({monthLabel(r.mois)})</span>
-						{/each}
+						<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary/25 text-xl">✉</span>
+						<div class="mr-auto min-w-0">
+							<p class="font-semibold text-dark">Rappel de paiement</p>
+							<p class="text-xs text-dark-accent">
+								{#each p.paiements.filter((x: any) => x.type === 'rappel').slice(-1) as r}Dernier rappel : {fmtDate(r.date)} ({monthLabel(r.mois)}){:else}Email automatique envoyé au joueur{/each}
+							</p>
+						</div>
+						<input type="month" name="mois" value={thisMonth} aria-label="Mois à rappeler" class="rounded-xl border border-amber-300/50 bg-white px-3 py-2 text-sm text-dark" />
+						<button class="rounded-xl bg-secondary px-4 py-2 font-semibold text-[#0a1630] transition-opacity hover:opacity-90">Envoyer le rappel</button>
 					</form>
 					<form method="POST" action="/admin?/savePayments" use:enhance class="space-y-3 rounded-2xl border border-dark-accent/10 p-4 text-sm">
 						<h3 class="font-semibold text-dark">Enregistrer un paiement</h3>
