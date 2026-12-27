@@ -2,6 +2,9 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
+	import Donut from '$lib/components/admin/charts/Donut.svelte';
+	import BarChart from '$lib/components/admin/charts/BarChart.svelte';
+	import ChartCard from '$lib/components/admin/charts/Card.svelte';
 	import { DOSSIER_SECTIONS, MONTH_LABELS, FEES } from '$lib/dossier';
 
 	let { data } = $props();
@@ -43,6 +46,38 @@
 		)
 	);
 	const PAGE_SIZE = 10;
+	let showCharts = $state(true);
+	const STAGE_COLORS: Record<string, string> = { complete: '#22c55e', accepted: '#3b82f6', pending: '#fbbf24', absent: '#94a3b8', archived: '#64748b', left: '#a8a29e', rejected: '#f87171' };
+	let stageSlices = $derived(
+		STAGES.filter((s) => s.key !== 'all').map((s) => ({ label: s.short, value: data.players.filter((p: any) => p.stage === s.key).length, color: STAGE_COLORS[s.key] }))
+	);
+	let genderSlices = $derived.by(() => {
+		const base = data.players.filter((p: any) => p.stage === 'complete');
+		const f = base.filter((p: any) => isFemale(p.gender)).length;
+		return [
+			{ label: 'Filles', value: f, color: '#c084fc' },
+			{ label: 'Garçons', value: base.length - f, color: '#60a5fa' }
+		];
+	});
+	let ageBars = $derived.by(() => {
+		const base = data.players.filter((p: any) => p.stage === 'complete');
+		const groups = [['≤10', 0, 10], ['11-12', 11, 12], ['13-14', 13, 14], ['15-16', 15, 16], ['17-18', 17, 18], ['19+', 19, 99]] as const;
+		return groups.map(([label, lo, hi]) => ({
+			label,
+			value: base.filter((p: any) => {
+				const a = age(p.birth_date);
+				return a !== null && a >= lo && a <= hi;
+			}).length
+		}));
+	});
+	let payRate = $derived.by(() => {
+		const base = data.players.filter((p: any) => p.stage === 'complete');
+		const paid = base.filter((p: any) => monthPaid(p)).length;
+		return [
+			{ label: 'Payé', value: paid, color: '#22c55e' },
+			{ label: 'À payer', value: base.length - paid, color: '#f87171' }
+		];
+	});
 	const thisMonthKey = new Date().toISOString().slice(0, 7);
 	const monthPaid = (p: any) => (p.paiements as any[]).some((e) => e.type === 'mensuel' && e.mois === thisMonthKey);
 	function presRate(p: any) {
@@ -127,6 +162,9 @@
 		return {
 			height: st.height ?? '',
 			weight: st.weight ?? '',
+			goals: st.goals ?? '',
+			assists: st.assists ?? '',
+			games: st.games ?? '',
 			foot: st.foot ?? '',
 			global: e.global ?? 0,
 			progress: e.progress ?? 0,
@@ -152,6 +190,47 @@
 	const photoOf = (p: any) => (p.dossier?.photo_club ? `/admin/id-card/${p.dossier.photo_club}` : null);
 	const objectiveList = $derived(ev.objectives.split('\n').map((l: string) => l.trim()).filter(Boolean));
 	const CIRC = 2 * Math.PI * 44;
+
+	// Radar du profil technique (6 axes)
+	const radarPoint = (i: number, v: number, R = 44) => {
+		const a = (-90 + i * 60) * (Math.PI / 180);
+		return [60 + Math.cos(a) * R * (v / 100), 60 + Math.sin(a) * R * (v / 100)];
+	};
+	let radarPoly = $derived(
+		TECH.map(([k], i) => radarPoint(i, Math.min(100, Math.max(0, Number(ev.technique[k]) || 0))).map((n) => n.toFixed(1)).join(',')).join(' ')
+	);
+	const radarRing = (v: number) => TECH.map((_, i) => radarPoint(i, v).map((n) => n.toFixed(1)).join(',')).join(' ');
+
+	// Présences : taux + 6 derniers mois
+	function monthsBack(n: number) {
+		const out: string[] = [];
+		const d = new Date();
+		d.setDate(1);
+		for (let i = n - 1; i >= 0; i--) {
+			const x = new Date(d.getFullYear(), d.getMonth() - i, 1);
+			out.push(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`);
+		}
+		return out;
+	}
+	const MONTH_SHORT = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+	const shortMonth = (k: string) => MONTH_SHORT[Number(k.slice(5, 7)) - 1];
+	let presStats = $derived.by(() => {
+		const list = Object.entries((selected?.presences ?? {}) as Record<string, string>);
+		const present = list.filter(([, v]) => v === 'present').length;
+		const months = monthsBack(6).map((k) => {
+			const m = list.filter(([d]) => d.startsWith(k));
+			const pr = m.filter(([, v]) => v === 'present').length;
+			return { k, total: m.length, pct: m.length ? Math.round((pr / m.length) * 100) : null };
+		});
+		return { total: list.length, present, absent: list.length - present, rate: list.length ? Math.round((present / list.length) * 100) : null, months };
+	});
+	// Paiements : 12 derniers mois
+	let payStats = $derived.by(() => {
+		const ent = ((selected?.paiements ?? []) as any[]).filter((e) => e.type === 'mensuel');
+		const months = monthsBack(12).map((k) => ({ k, paid: ent.some((e) => e.mois === k) }));
+		return { months, paid: months.filter((m) => m.paid).length };
+	});
+	const maxStat = $derived(Math.max(10, Number(ev.games) || 0, Number(ev.goals) || 0, Number(ev.assists) || 0));
 	let evSaved = $state(false);
 	let evSaving = $state(false);
 
@@ -214,6 +293,18 @@
 			<option value="talent_days">Talent Day</option>
 		</select>
 	</div>
+
+	<div class="hidden items-center justify-end md:flex">
+		<button onclick={() => (showCharts = !showCharts)} class="rounded-full px-3 py-1 text-xs text-dark-accent hover:bg-dark-accent/10">{showCharts ? 'Masquer les graphiques' : 'Afficher les graphiques'}</button>
+	</div>
+	{#if showCharts}
+		<div class="hidden gap-3 md:grid md:grid-cols-2 xl:grid-cols-4">
+			<ChartCard title="Étapes"><Donut data={stageSlices} size={92} /></ChartCard>
+			<ChartCard title="Membres · filles / garçons"><Donut data={genderSlices} size={92} /></ChartCard>
+			<ChartCard title="Membres · âges"><BarChart data={ageBars} height={110} color="#3b82f6" /></ChartCard>
+			<ChartCard title="Mois en cours · membres"><Donut data={payRate} size={92} center={`${payRate[0].value + payRate[1].value ? Math.round((payRate[0].value / (payRate[0].value + payRate[1].value)) * 100) : 0}%`} sub="payés" /></ChartCard>
+		</div>
+	{/if}
 
 	{#if view === 'cartes'}
 		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -506,6 +597,12 @@
 							<section class="bsa-fc rounded-2xl border p-4">
 								<h3 class="mb-1 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">⚽</span> Profil technique</h3>
 								<p class="mb-3 text-[11px] text-dark-accent">Saisie manuelle · sera alimenté par la technologie</p>
+								<svg viewBox="0 0 120 120" class="mx-auto mb-3 h-44 w-44">
+									{#each [25, 50, 75, 100] as g}<polygon points={radarRing(g)} fill="none" stroke="currentColor" class="text-dark-accent/30" stroke-width="0.5" />{/each}
+									{#each TECH as _, i}<line x1="60" y1="60" x2={radarPoint(i, 100)[0]} y2={radarPoint(i, 100)[1]} stroke="currentColor" class="text-dark-accent/30" stroke-width="0.5" />{/each}
+									<polygon points={radarPoly} fill="rgba(34,197,94,0.3)" stroke="#22c55e" stroke-width="1.6" stroke-linejoin="round" style="transition: all .3s" />
+									{#each TECH as [, label], i}<text x={radarPoint(i, 100, 54)[0]} y={radarPoint(i, 100, 54)[1] + 2} text-anchor="middle" font-size="5.5" fill="currentColor" class="text-dark-accent">{label}</text>{/each}
+								</svg>
 								<div class="space-y-3">
 									{#each TECH as [k, label, color]}
 										<div>
@@ -565,6 +662,61 @@
 										<span class="flex items-center gap-1"><input type="number" name="progress" min="0" max="100" bind:value={ev.progress} class="w-14 rounded-md border px-1.5 py-0.5 text-right text-sm font-semibold" />%</span>
 									</div>
 									<div class="h-2 overflow-hidden rounded-full bg-white/10"><div class="h-full rounded-full bg-gradient-to-r from-green-500 to-secondary" style={`width:${Math.min(100, Math.max(0, Number(ev.progress) || 0))}%`}></div></div>
+								</div>
+							</section>
+
+							<!-- Statistiques de saison -->
+							<section class="bsa-fc rounded-2xl border p-4">
+								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">📈</span> Statistiques de saison</h3>
+								<div class="space-y-3">
+									{#each [['games', 'Matchs', 'bg-blue-500'], ['goals', 'Buts', 'bg-green-500'], ['assists', 'Passes déc.', 'bg-secondary']] as [k, label, color]}
+										<div>
+											<div class="mb-1 flex items-center justify-between text-sm">
+												<span class="text-white/90">{label}</span>
+												<input type="number" name={k} min="0" max="999" bind:value={ev[k as 'games' | 'goals' | 'assists']} class="w-16 rounded-md border px-1.5 py-0.5 text-right text-sm font-semibold" />
+											</div>
+											<div class="h-2 overflow-hidden rounded-full bg-white/10"><div class="h-full rounded-full {color}" style={`width:${Math.min(100, ((Number(ev[k as 'games' | 'goals' | 'assists']) || 0) / maxStat) * 100)}%`}></div></div>
+										</div>
+									{/each}
+								</div>
+							</section>
+
+							<!-- Présences -->
+							<section class="bsa-fc rounded-2xl border p-4">
+								<h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><span class="text-secondary">✔</span> Présences</h3>
+								<div class="flex items-center gap-4">
+									<div class="relative h-24 w-24 shrink-0">
+										<svg viewBox="0 0 100 100" class="h-full w-full -rotate-90">
+											<circle cx="50" cy="50" r="40" fill="none" stroke="rgba(239,68,68,0.3)" stroke-width="13" />
+											<circle cx="50" cy="50" r="40" fill="none" stroke="#22c55e" stroke-width="13" stroke-linecap="round" stroke-dasharray={2 * Math.PI * 40} stroke-dashoffset={2 * Math.PI * 40 * (1 - (presStats.rate ?? 0) / 100)} />
+										</svg>
+										<div class="absolute inset-0 flex items-center justify-center font-clash text-xl font-semibold text-white">{presStats.rate === null ? '—' : `${presStats.rate}%`}</div>
+									</div>
+									<div class="text-sm text-white/90">
+										<p><b class="text-green-400">{presStats.present}</b> présent</p>
+										<p><b class="text-red-400">{presStats.absent}</b> absent</p>
+										<p class="text-xs text-dark-accent">{presStats.total} séances</p>
+									</div>
+								</div>
+								<div class="mt-3 flex h-16 items-end gap-1.5">
+									{#each presStats.months as m}
+										<div class="flex flex-1 flex-col items-center gap-1">
+											<div class="flex h-10 w-full items-end rounded bg-white/10"><div class="w-full rounded {m.pct === null ? '' : m.pct >= 75 ? 'bg-green-500' : m.pct >= 50 ? 'bg-amber-400' : 'bg-red-400'}" style={`height:${m.pct ?? 0}%`}></div></div>
+											<span class="text-[10px] text-dark-accent">{shortMonth(m.k)}</span>
+										</div>
+									{/each}
+								</div>
+							</section>
+
+							<!-- Paiements -->
+							<section class="bsa-fc rounded-2xl border p-4 md:col-span-2 xl:col-span-3">
+								<h3 class="mb-3 flex items-center justify-between gap-2 text-sm font-semibold text-white"><span class="flex items-center gap-2"><span class="text-secondary">€</span> Paiements · 12 derniers mois</span><span class="text-xs font-normal text-dark-accent">{payStats.paid}/12 payés</span></h3>
+								<div class="grid grid-cols-6 gap-2 sm:grid-cols-12">
+									{#each payStats.months as m}
+										<div class="rounded-lg py-2 text-center text-[11px] font-medium {m.paid ? 'bg-green-500/20 text-green-400' : 'bg-red-500/15 text-red-400'}">
+											{shortMonth(m.k)}<br />{m.paid ? '✓' : '·'}
+										</div>
+									{/each}
 								</div>
 							</section>
 						</div>

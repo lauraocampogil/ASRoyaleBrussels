@@ -841,6 +841,9 @@ export const actions: Actions = {
 			...current,
 			height: numOrNull(data.get('height')),
 			weight: numOrNull(data.get('weight')),
+			goals: numOrNull(data.get('goals')),
+			assists: numOrNull(data.get('assists')),
+			games: numOrNull(data.get('games')),
 			foot: String(data.get('foot') ?? '') || null,
 			evaluation: {
 				global: clamp(data.get('global')),

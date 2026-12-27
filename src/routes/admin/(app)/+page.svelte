@@ -1,4 +1,9 @@
 <script lang="ts">
+	import Donut from '$lib/components/admin/charts/Donut.svelte';
+	import BarChart from '$lib/components/admin/charts/BarChart.svelte';
+	import AreaChart from '$lib/components/admin/charts/AreaChart.svelte';
+	import HBars from '$lib/components/admin/charts/HBars.svelte';
+	import ChartCard from '$lib/components/admin/charts/Card.svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -564,6 +569,98 @@
 	);
 
 	let recentPlayers = $derived(data.players.slice(0, 5));
+	// ---------- Données des graphiques ----------
+	const MONTHS_SHORT = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+	const lastMonths = (n: number) => {
+		const out: string[] = [];
+		const now = new Date();
+		for (let i = n - 1; i >= 0; i--) {
+			const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+			out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+		}
+		return out;
+	};
+	const countByMonth = (list: any[]) =>
+		lastMonths(6).map((k) => ({
+			label: MONTHS_SHORT[Number(k.slice(5, 7)) - 1],
+			value: list.filter((p: any) => String(p.date_created ?? '').startsWith(k)).length
+		}));
+	let reqByMonth = $derived.by(() => countByMonth(data.players));
+	let listReqByMonth = $derived.by(() => countByMonth(viewMode === 'talent_days' ? tdAll : essaiAll));
+	let stageSlices = $derived.by(() => [
+		{ label: 'À traiter', value: toTreatCount, color: '#fbbf24' },
+		{ label: 'Dossier à compléter', value: dossierMissingCount, color: '#3b82f6' },
+		{ label: 'Membres', value: memberCount, color: '#22c55e' },
+		{ label: 'Pas venus', value: absentHistoryCount, color: '#94a3b8' },
+		{ label: 'Refusés', value: rejectedStageCount, color: '#f87171' }
+	]);
+	let genderSlices = $derived.by(() => [
+		{ label: 'Filles', value: femaleCount, color: '#c084fc' },
+		{ label: 'Garçons', value: maleCount, color: '#60a5fa' }
+	]);
+	let payMonthSlices = $derived.by(() => [
+		{ label: 'Payé', value: payPaidCount, color: '#22c55e' },
+		{ label: 'À payer', value: Math.max(0, payRows.length - payPaidCount), color: '#f87171' }
+	]);
+	let payYearBars = $derived.by(() => histMonths.map((_: string, i: number) => ({ label: MONTHS_SHORT[i], value: yearMonthTotals[i] ?? 0 })));
+	let presMonthPts = $derived.by(() =>
+		lastMonths(6).map((k) => {
+			let pr = 0;
+			let tot = 0;
+			for (const p of memberPlayers) {
+				for (const [d, v] of Object.entries((p.presences ?? {}) as Record<string, string>)) {
+					if (d.startsWith(k)) {
+						tot++;
+						if (v === 'present') pr++;
+					}
+				}
+			}
+			return { label: MONTHS_SHORT[Number(k.slice(5, 7)) - 1], value: tot ? Math.round((pr / tot) * 100) : 0 };
+		})
+	);
+	let tdVenueSlices = $derived.by(() => [
+		{ label: 'Venus', value: presentCount, color: '#22c55e' },
+		{ label: 'Pas venus', value: absentCount, color: '#f87171' },
+		{ label: 'Non renseignés', value: unknownCount, color: '#94a3b8' }
+	]);
+	let essaiSlices = $derived.by(() => [
+		{ label: 'À traiter', value: essaiAll.filter((p: any) => stageOfPlayer(p) === 'pending').length, color: '#fbbf24' },
+		{ label: 'Acceptés', value: essaiAll.filter((p: any) => p.status === 'accepted').length, color: '#22c55e' },
+		{ label: 'Refusés', value: essaiAll.filter((p: any) => stageOfPlayer(p) === 'rejected').length, color: '#f87171' }
+	]);
+	let listStatusSlices = $derived.by(() => [
+		{ label: 'À traiter', value: lsCounts.pending, color: '#fbbf24' },
+		{ label: 'Acceptés', value: lsCounts.accepted, color: '#22c55e' },
+		{ label: 'Refusés', value: lsCounts.rejected, color: '#f87171' },
+		{ label: 'Pas venus', value: lsCounts.absent, color: '#94a3b8' }
+	]);
+	let listVenueSlices = $derived.by(() => [
+		{ label: 'Venus', value: lsCounts.venu, color: '#22c55e' },
+		{ label: 'Pas venus', value: lsCounts.pasVenu, color: '#f87171' },
+		{ label: 'Non renseignés', value: Math.max(0, lsCounts.total - lsCounts.venu - lsCounts.pasVenu), color: '#94a3b8' }
+	]);
+	const statOf = (p: any, k: string) => Number((p.siteProfile ?? p.stats)?.[k]) || 0;
+	let topGoals = $derived.by(() =>
+		[...statsPlayers].map((p: any) => ({ label: `${p.first_name} ${p.last_name}`, value: statOf(p, 'goals') })).filter((x) => x.value > 0).sort((a, b) => b.value - a.value).slice(0, 6)
+	);
+	let topAssists = $derived.by(() =>
+		[...statsPlayers].map((p: any) => ({ label: `${p.first_name} ${p.last_name}`, value: statOf(p, 'assists') })).filter((x) => x.value > 0).sort((a, b) => b.value - a.value).slice(0, 6)
+	);
+	let positionSlices = $derived.by(() => {
+		const palette = ['#3b82f6', '#22c55e', '#f4b400', '#c084fc', '#f87171', '#14b8a6', '#94a3b8'];
+		const m = new Map<string, number>();
+		for (const p of statsPlayers) {
+			const k = String((p as any).preferred_position || 'N/A').split(/[_/ ]/)[0] || 'N/A';
+			m.set(k, (m.get(k) ?? 0) + 1);
+		}
+		return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7).map(([label, value], i) => ({ label, value, color: palette[i % palette.length] }));
+	});
+	let statsTotals = $derived.by(() => [
+		{ label: 'Matchs', value: statsPlayers.reduce((a: number, p: any) => a + statOf(p, 'games'), 0), color: '#3b82f6' },
+		{ label: 'Buts', value: statsGoals, color: '#22c55e' },
+		{ label: 'Passes déc.', value: statsAssists, color: '#f4b400' }
+	]);
+
 
 	let talentDayDaysLeft = $derived(
 		data.talentDayEdition
@@ -1177,33 +1274,32 @@
 			</div>
 		</div>
 
-		<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-			<div class="rounded-2xl bg-white p-5 shadow-sm">
-				<p class="font-clash mb-4 text-sm text-dark">Étapes des candidatures</p>
-				{#each [['À traiter', toTreatCount, 'bg-amber-400'], ['Dossier à compléter', dossierMissingCount, 'bg-blue-500'], ['Membres (dossier complet)', memberCount, 'bg-green-500'], ['Pas venus (2 sem.)', absentHistoryCount, 'bg-gray-400'], ['Refusés', rejectedStageCount, 'bg-red-400']] as [label, n, color]}
-					<div class="mb-3 last:mb-0">
-						<div class="mb-1 flex justify-between text-xs text-dark-accent"><span>{label}</span><span>{n}</span></div>
-						<div class="h-2 w-full overflow-hidden rounded-full bg-[#f4f5f7]">
-							<div class="h-full rounded-full {color}" style="width: {pct(n as number, data.players.length)}%"></div>
-						</div>
-					</div>
-				{/each}
-			</div>
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+			<ChartCard title="Demandes reçues" sub="6 derniers mois" class="xl:col-span-2">
+				<AreaChart data={reqByMonth} color="#f4b400" />
+			</ChartCard>
+			<ChartCard title="Étapes des candidatures" sub={`${data.players.length} au total`}>
+				<Donut data={stageSlices} size={104} />
+			</ChartCard>
+			<ChartCard title="Filles / Garçons">
+				<Donut data={genderSlices} size={104} center={genderKnownTotal} sub="joueurs" />
+			</ChartCard>
+		</div>
 
-			<div class="rounded-2xl bg-white p-5 shadow-sm">
-				<p class="font-clash mb-4 text-sm text-dark">Répartition par genre</p>
-				<div class="mb-3">
-					<div class="mb-1 flex justify-between text-xs text-dark-accent"><span>Femmes</span><span>{femaleCount}</span></div>
-					<div class="h-2 w-full overflow-hidden rounded-full bg-[#f4f5f7]"><div class="h-full rounded-full bg-purple-400" style="width: {pct(femaleCount, genderKnownTotal)}%"></div></div>
-				</div>
-				<div>
-					<div class="mb-1 flex justify-between text-xs text-dark-accent"><span>Hommes</span><span>{maleCount}</span></div>
-					<div class="h-2 w-full overflow-hidden rounded-full bg-[#f4f5f7]"><div class="h-full rounded-full bg-blue-400" style="width: {pct(maleCount, genderKnownTotal)}%"></div></div>
-				</div>
-				<p class="mt-4 text-xs text-dark-accent">Total toutes demandes : {data.players.length}</p>
-			</div>
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+			<ChartCard title="Paiements du mois" sub={monthLabel(payMonth)}>
+				<Donut data={payMonthSlices} size={104} center={`${pct(payPaidCount, payRows.length)}%`} sub="payés" />
+			</ChartCard>
+			<ChartCard title="Payeurs par mois" sub={String(histYear)} class="xl:col-span-2">
+				<BarChart data={payYearBars} height={130} color="#22c55e" highlight={new Date().getMonth()} />
+			</ChartCard>
+			<ChartCard title="Taux de présence" sub="6 derniers mois">
+				<AreaChart data={presMonthPts} color="#3b82f6" unit="%" />
+			</ChartCard>
+		</div>
 
-			<div class="rounded-2xl bg-white p-5 shadow-sm">
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+			<div class="rounded-2xl bg-white p-4 shadow-sm md:col-span-2">
 				<p class="font-clash mb-4 text-sm text-dark">Dernières demandes</p>
 				<div class="flex flex-col gap-3">
 					{#each recentPlayers as player (player.id)}
@@ -1221,6 +1317,12 @@
 					{/each}
 				</div>
 			</div>
+			<ChartCard title="Talent Day" sub="présence">
+				<Donut data={tdVenueSlices} size={96} />
+			</ChartCard>
+			<ChartCard title="Faire un essai" sub="demandes">
+				<Donut data={essaiSlices} size={96} />
+			</ChartCard>
 		</div>
 	{:else if viewMode === 'presences'}
 		<div class="mb-4 flex w-fit max-w-full overflow-x-auto rounded-full bg-white p-1 shadow-sm">
@@ -1483,6 +1585,15 @@
 			</div>
 		</div>
 
+		<div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3 print:hidden">
+			<ChartCard title="Ce mois-ci" sub={monthLabel(payMonth)}>
+				<Donut data={payMonthSlices} size={104} center={`${pct(payPaidCount, payRows.length)}%`} sub="payés" />
+			</ChartCard>
+			<ChartCard title="Payeurs par mois" sub={String(histYear)} class="md:col-span-2">
+				<BarChart data={payYearBars} height={130} color="#22c55e" highlight={new Date().getMonth()} />
+			</ChartCard>
+		</div>
+
 		<div class="rounded-2xl bg-white p-5 shadow-sm">
 
 			<div class="mb-4 flex flex-wrap items-center gap-3">
@@ -1725,6 +1836,13 @@
 			<div class="rounded-2xl border-l-4 border-l-gray-300 bg-white px-4 py-3 shadow-sm"><p class="text-xs text-dark-accent">Hors site (privé)</p><p class="font-clash text-2xl text-dark">{statsMissing}</p></div>
 		</div>
 
+		<div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4 print:hidden">
+			<ChartCard title="Top buteurs"><HBars data={topGoals} color="#22c55e" /></ChartCard>
+			<ChartCard title="Top passeurs"><HBars data={topAssists} color="#f4b400" /></ChartCard>
+			<ChartCard title="Totaux de saison"><BarChart data={statsTotals} height={120} color="#3b82f6" /></ChartCard>
+			<ChartCard title="Postes"><Donut data={positionSlices} size={96} /></ChartCard>
+		</div>
+
 		<div class="mb-4 flex flex-wrap items-center gap-3">
 			<select bind:value={genderFilter} class="rounded-xl border border-dark-accent/10 bg-white px-4 py-2 text-sm text-dark shadow-sm">
 				<option value="all">Tous</option>
@@ -1813,6 +1931,12 @@
 				<div class="rounded-2xl border-l-4 border-l-amber-400 bg-white px-4 py-3 shadow-sm"><p class="text-xs text-dark-accent">À traiter</p><p class="font-clash text-2xl text-dark">{lsCounts.pending}</p></div>
 				<div class="rounded-2xl border-l-4 border-l-green-500 bg-white px-4 py-3 shadow-sm"><p class="text-xs text-dark-accent">Venus</p><p class="font-clash text-2xl text-green-700">{lsCounts.venu}</p></div>
 				<div class="rounded-2xl border-l-4 border-l-red-400 bg-white px-4 py-3 shadow-sm"><p class="text-xs text-dark-accent">Pas venus</p><p class="font-clash text-2xl text-red-600">{lsCounts.pasVenu}</p></div>
+			</div>
+
+			<div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3 print:hidden">
+				<ChartCard title="Statuts"><Donut data={listStatusSlices} size={96} /></ChartCard>
+				<ChartCard title="Présence"><Donut data={listVenueSlices} size={96} /></ChartCard>
+				<ChartCard title="Inscriptions" sub="6 derniers mois"><AreaChart data={listReqByMonth} color="#f4b400" /></ChartCard>
 			</div>
 
 			<div class="mb-4 flex flex-col gap-3 print:hidden">
