@@ -639,27 +639,6 @@
 		{ label: 'Pas venus', value: lsCounts.pasVenu, color: '#f87171' },
 		{ label: 'Non renseignés', value: Math.max(0, lsCounts.total - lsCounts.venu - lsCounts.pasVenu), color: '#94a3b8' }
 	]);
-	const statOf = (p: any, k: string) => Number((p.siteProfile ?? p.stats)?.[k]) || 0;
-	let topGoals = $derived.by(() =>
-		[...statsPlayers].map((p: any) => ({ label: `${p.first_name} ${p.last_name}`, value: statOf(p, 'goals') })).filter((x) => x.value > 0).sort((a, b) => b.value - a.value).slice(0, 6)
-	);
-	let topAssists = $derived.by(() =>
-		[...statsPlayers].map((p: any) => ({ label: `${p.first_name} ${p.last_name}`, value: statOf(p, 'assists') })).filter((x) => x.value > 0).sort((a, b) => b.value - a.value).slice(0, 6)
-	);
-	let positionSlices = $derived.by(() => {
-		const palette = ['#3b82f6', '#22c55e', '#f4b400', '#c084fc', '#f87171', '#14b8a6', '#94a3b8'];
-		const m = new Map<string, number>();
-		for (const p of statsPlayers) {
-			const k = String((p as any).preferred_position || 'N/A').split(/[_/ ]/)[0] || 'N/A';
-			m.set(k, (m.get(k) ?? 0) + 1);
-		}
-		return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7).map(([label, value], i) => ({ label, value, color: palette[i % palette.length] }));
-	});
-	let statsTotals = $derived.by(() => [
-		{ label: 'Matchs', value: statsPlayers.reduce((a: number, p: any) => a + statOf(p, 'games'), 0), color: '#3b82f6' },
-		{ label: 'Buts', value: statsGoals, color: '#22c55e' },
-		{ label: 'Passes déc.', value: statsAssists, color: '#f4b400' }
-	]);
 
 
 	let talentDayDaysLeft = $derived(
@@ -1834,13 +1813,6 @@
 			<div class="rounded-2xl border-l-4 border-l-green-500 bg-white px-4 py-3 shadow-sm"><p class="text-xs text-dark-accent">Buts</p><p class="font-clash text-2xl text-dark">{statsGoals}</p></div>
 			<div class="rounded-2xl border-l-4 border-l-purple-400 bg-white px-4 py-3 shadow-sm"><p class="text-xs text-dark-accent">Passes décisives</p><p class="font-clash text-2xl text-dark">{statsAssists}</p></div>
 			<div class="rounded-2xl border-l-4 border-l-gray-300 bg-white px-4 py-3 shadow-sm"><p class="text-xs text-dark-accent">Hors site (privé)</p><p class="font-clash text-2xl text-dark">{statsMissing}</p></div>
-		</div>
-
-		<div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4 print:hidden">
-			<ChartCard title="Top buteurs"><HBars data={topGoals} color="#22c55e" /></ChartCard>
-			<ChartCard title="Top passeurs"><HBars data={topAssists} color="#f4b400" /></ChartCard>
-			<ChartCard title="Totaux de saison"><BarChart data={statsTotals} height={120} color="#3b82f6" /></ChartCard>
-			<ChartCard title="Postes"><Donut data={positionSlices} size={96} /></ChartCard>
 		</div>
 
 		<div class="mb-4 flex flex-wrap items-center gap-3">

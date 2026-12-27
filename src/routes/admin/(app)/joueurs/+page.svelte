@@ -2,9 +2,6 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import Donut from '$lib/components/admin/charts/Donut.svelte';
-	import BarChart from '$lib/components/admin/charts/BarChart.svelte';
-	import ChartCard from '$lib/components/admin/charts/Card.svelte';
 	import { DOSSIER_SECTIONS, MONTH_LABELS, FEES } from '$lib/dossier';
 
 	let { data } = $props();
@@ -46,38 +43,6 @@
 		)
 	);
 	const PAGE_SIZE = 10;
-	let showCharts = $state(true);
-	const STAGE_COLORS: Record<string, string> = { complete: '#22c55e', accepted: '#3b82f6', pending: '#fbbf24', absent: '#94a3b8', archived: '#64748b', left: '#a8a29e', rejected: '#f87171' };
-	let stageSlices = $derived(
-		STAGES.filter((s) => s.key !== 'all').map((s) => ({ label: s.short, value: data.players.filter((p: any) => p.stage === s.key).length, color: STAGE_COLORS[s.key] }))
-	);
-	let genderSlices = $derived.by(() => {
-		const base = data.players.filter((p: any) => p.stage === 'complete');
-		const f = base.filter((p: any) => isFemale(p.gender)).length;
-		return [
-			{ label: 'Filles', value: f, color: '#c084fc' },
-			{ label: 'Garçons', value: base.length - f, color: '#60a5fa' }
-		];
-	});
-	let ageBars = $derived.by(() => {
-		const base = data.players.filter((p: any) => p.stage === 'complete');
-		const groups = [['≤10', 0, 10], ['11-12', 11, 12], ['13-14', 13, 14], ['15-16', 15, 16], ['17-18', 17, 18], ['19+', 19, 99]] as const;
-		return groups.map(([label, lo, hi]) => ({
-			label,
-			value: base.filter((p: any) => {
-				const a = age(p.birth_date);
-				return a !== null && a >= lo && a <= hi;
-			}).length
-		}));
-	});
-	let payRate = $derived.by(() => {
-		const base = data.players.filter((p: any) => p.stage === 'complete');
-		const paid = base.filter((p: any) => monthPaid(p)).length;
-		return [
-			{ label: 'Payé', value: paid, color: '#22c55e' },
-			{ label: 'À payer', value: base.length - paid, color: '#f87171' }
-		];
-	});
 	const thisMonthKey = new Date().toISOString().slice(0, 7);
 	const monthPaid = (p: any) => (p.paiements as any[]).some((e) => e.type === 'mensuel' && e.mois === thisMonthKey);
 	function presRate(p: any) {
@@ -293,18 +258,6 @@
 			<option value="talent_days">Talent Day</option>
 		</select>
 	</div>
-
-	<div class="hidden items-center justify-end md:flex">
-		<button onclick={() => (showCharts = !showCharts)} class="rounded-full px-3 py-1 text-xs text-dark-accent hover:bg-dark-accent/10">{showCharts ? 'Masquer les graphiques' : 'Afficher les graphiques'}</button>
-	</div>
-	{#if showCharts}
-		<div class="hidden gap-3 md:grid md:grid-cols-2 xl:grid-cols-4">
-			<ChartCard title="Étapes"><Donut data={stageSlices} size={92} /></ChartCard>
-			<ChartCard title="Membres · filles / garçons"><Donut data={genderSlices} size={92} /></ChartCard>
-			<ChartCard title="Membres · âges"><BarChart data={ageBars} height={110} color="#3b82f6" /></ChartCard>
-			<ChartCard title="Mois en cours · membres"><Donut data={payRate} size={92} center={`${payRate[0].value + payRate[1].value ? Math.round((payRate[0].value / (payRate[0].value + payRate[1].value)) * 100) : 0}%`} sub="payés" /></ChartCard>
-		</div>
-	{/if}
 
 	{#if view === 'cartes'}
 		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">

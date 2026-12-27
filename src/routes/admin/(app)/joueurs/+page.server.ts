@@ -16,6 +16,17 @@ export const load: PageServerLoad = async ({ fetch }) => {
 
 	const rows: Record<string, any>[] = (await res.json()).data ?? [];
 
+	// Fiches publiques « Players » (stats visibles sur le site), rapprochées par nom
+	const nameKey = (n: unknown) => String(n ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+	let profiles: Record<string, any>[] = [];
+	try {
+		const pr = await fetch(`${PUBLIC_DIRECTUS_URL}/items/Players?limit=-1&fields=id,name,goals,assists,games,foot,height`, {
+			headers: { Authorization: `Bearer ${env.DIRECTUS_SERVICE_TOKEN}` }
+		});
+		if (pr.ok) profiles = (await pr.json()).data ?? [];
+	} catch {}
+	const profileByName = new Map(profiles.map((x) => [nameKey(x.name), x]));
+
 	// Talent Day passé ? (les inscrits non marqués « venu » ne sont alors plus à traiter)
 	let talentDayPassed = false;
 	let talentDayDate = '';
@@ -70,7 +81,8 @@ export const load: PageServerLoad = async ({ fetch }) => {
 				dossier: dossier ?? {},
 				paiements: parseJsonField(r.paiements) ?? [],
 				presences: parseJsonField(r.presences) ?? {},
-				stats: parseJsonField(r.stats) ?? {}
+				stats: parseJsonField(r.stats) ?? {},
+				siteProfile: profileByName.get(nameKey(`${r.first_name} ${r.last_name}`)) ?? null
 			};
 		})
 		.filter((p) => p.stage !== 'archive');

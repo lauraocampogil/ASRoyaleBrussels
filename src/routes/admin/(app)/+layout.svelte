@@ -73,6 +73,7 @@
 			title: 'Suivi',
 			items: [
 				{ id: 'joueurs', label: 'Joueurs', href: '/admin/joueurs', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75' },
+				{ id: 'talents', label: 'Nos talents', href: '/admin/talents', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3' },
 				{ id: 'presences', label: 'Présences', href: '/admin?view=presences', icon: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11' },
 				{ id: 'paiements', label: 'Paiements', href: '/admin?view=paiements', icon: 'M2 5h20v14H2zM2 10h20' },
 				{ id: 'stats', label: 'Stats joueurs', href: '/admin?view=stats', icon: 'M18 20V10M12 20V4M6 20v-6' }
@@ -87,6 +88,8 @@
 
 	function isActive(view: string) {
 		if (view === 'joueurs') return page.url.pathname.startsWith('/admin/joueurs');
+		if (view === 'talents') return page.url.pathname.startsWith('/admin/talents');
+		if (page.url.pathname.startsWith('/admin/talents')) return false;
 		if (page.url.pathname.startsWith('/admin/joueurs')) return false;
 		return currentView === view;
 	}
